@@ -1,9 +1,12 @@
 import { creditLinks, liveCityCredit, staticCityCredit } from './city-credits.js';
+import { locationFromUrl, locationModel, selectedCitySlugs, writeLocations } from './location-model.js';
+import { installLocationSearch } from './location-search.js';
 import { sitePath } from './site-paths.js';
 import { addCalendarDays, compact, getJson, localToday, sources } from './sources.js';
 import { calendarDay, calendarEvent, calendarMonth, dayAgenda, eventTime, eventsByDay, firstMonth, labelDay, labelMonth, lastMonth,
   mergeCalendarEvents, monthDays, moveMonth, scopeDates } from './calendar-core.js';
 import { fetchCalendarMonth, liveCalendarSpan } from './calendar-live.js';
+import { bindCalendarMap } from './calendar-map.js';
 
 const find = (id) => document.getElementById(id);
 const node = (tag, className = '', content = '') => {
@@ -75,7 +78,6 @@ async function start() {
   const cities = data.cities.filter(({ slug, name, region }) => /^[a-z0-9-]+$/.test(slug) && compact(name) && compact(region));
   if (!cities.length) throw new Error('Geen steden in kalendergegevens');
   const byCity = Object.fromEntries(cities.map((city) => [city.slug, city]));
-  const regions = [...new Set(cities.map(({ region }) => region))];
   const localCredits = new Map();
   const known = data.events.map((item) => {
     if (!Object.hasOwn(byCity, item?.city)) return null;
@@ -85,12 +87,19 @@ async function start() {
   }).filter(Boolean);
   const today = localToday();
   const search = new URLSearchParams(location.search);
-  const requestedCity = byCity[search.get('stad')];
-  const scope = {
-    region: requestedCity?.region ?? (regions.includes(search.get('gewest')) ? search.get('gewest') : ''),
-    city: requestedCity?.slug ?? '',
-    category: '',
-  };
+  const locations = locationModel(cities);
+  let chosen = locationFromUrl(locations, search);
+  let allowed = selectedCitySlugs(locations, chosen);
+  const scope = { region:'', city:'', category:'' };
+  function syncScope() {
+    allowed = selectedCitySlugs(locations, chosen);
+    const legacy = chosen.find((key)=>key.startsWith('legacy:'));
+    const regions = new Set((allowed ? [...allowed] : []).map((slug)=>byCity[slug]?.region));
+    scope.city = chosen.length === 1 && chosen[0].startsWith('city:') ? chosen[0].slice(5) : '';
+    scope.region = scope.city ? byCity[scope.city].region : legacy ? locations.entries.get(legacy).name :
+      regions.size === 1 ? [...regions][0] : '';
+  }
+  syncScope();
   let selectedDay = calendarDay(search.get('dag')) ?? '';
   let month = (selectedDay && selectedDay.slice(0, 7)) || (calendarMonth(search.get('maand')) ?? today.slice(0, 7));
   let focusedDay = selectedDay || (month === today.slice(0, 7) ? today : month + '-01');
@@ -102,23 +111,24 @@ async function start() {
   const pageSize = 48;
   let agendaLimit = pageSize;
 
-  const regionControl = find('calendar-region');
-  const cityControl = find('calendar-city');
   const categoryControl = find('calendar-category');
   const calendarGrid = find('calendar-grid');
   const interactive = find('calendar-app');
-  for (const region of regions) addOption(regionControl, region, region);
-  regionControl.value = scope.region;
-  const listCities = () => {
-    cityControl.replaceChildren(new Option('Alle steden', ''));
-    for (const city of cities) if (!scope.region || scope.region === city.region) addOption(cityControl, city.slug, city.name);
-    cityControl.value = scope.city;
-  };
-  listCities();
+  const renderMap = bindCalendarMap(find('calendar-map'), cities, (slug) => {
+    const agenda = find('calendar-agenda-title');
+    agenda.tabIndex = -1;
+    agenda.focus();
+    if (scope.city === slug) return;
+    chosen = ['city:' + slug];
+    locationPicker.set(chosen, false);
+    syncScope();
+    updateUrl();
+    void loadLive();
+  });
 
   const updateUrl = () => {
-    const url = new URL(location.href);
-    for (const [param, value] of [['maand', month], ['gewest', scope.region], ['stad', scope.city], ['dag', selectedDay]]) {
+    const url = writeLocations(locations,new URL(location.href),chosen);
+    for (const [param, value] of [['maand', month], ['dag', selectedDay]]) {
       if (value) url.searchParams.set(param, value);
       else url.searchParams.delete(param);
     }
@@ -131,7 +141,7 @@ async function start() {
     find('calendar-month').textContent = label;
     find('calendar-prev').disabled = month === firstMonth;
     find('calendar-next').disabled = month === lastMonth;
-    const events = mergeCalendarEvents([...known, ...live.items]);
+    const events = mergeCalendarEvents([...known, ...live.items].filter(({city})=>!allowed || allowed.has(city)));
     const cityMonth = scopeDates(events, span, { ...scope, category: '' }, byCity);
     const categories = [...new Set(cityMonth.map(({ category }) => category))].sort((a, b) => a.localeCompare(b, 'nl-BE'));
     if (scope.category && !categories.includes(scope.category)) categories.push(scope.category);
@@ -181,6 +191,7 @@ async function start() {
     find('calendar-clear-day').hidden = !selectedDay;
     find('calendar-agenda-title').textContent = selectedDay ? labelDay(selectedDay) : 'Evenementen deze maand';
     const selection = selectedDay ? dayAgenda(perDay.get(selectedDay) ?? [], selectedDay) : shown;
+    renderMap(selection, scope.city);
     find('calendar-status').textContent = statusText(live.coverage, liveCalendarSpan(span, today), selection.length, pending, scope);
     const itemList = find('calendar-events');
     if (selection.length) {
@@ -293,16 +304,9 @@ async function start() {
   }
 
   find('calendar-filters').addEventListener('submit', (event) => event.preventDefault());
-  regionControl.addEventListener('change', () => {
-    scope.region = regionControl.value;
-    scope.city = '';
-    scope.category = '';
-    listCities();
-    updateUrl();
-    void loadLive();
-  });
-  cityControl.addEventListener('change', () => {
-    scope.city = cityControl.value;
+  const locationPicker = installLocationSearch(find('calendar-filters').querySelector('[data-location-search]'),locations,chosen,(keys)=>{
+    chosen = keys;
+    syncScope();
     scope.category = '';
     updateUrl();
     void loadLive();

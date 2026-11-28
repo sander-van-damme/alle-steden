@@ -1,0 +1,42 @@
+.calendar-map {
+  border-top: 1px solid var(--cal-line);
+  margin-top: .85rem;
+  padding-top: .7rem;
+  min-width: 0;
+}
+.calendar-map h3 { margin: 0; font-size: 1.12rem; }
+.calendar-map-count, .calendar-map-help, .calendar-map-spot {
+  color: var(--cal-muted);
+  font-size: .82rem;
+  line-height: 1.45;
+  margin: .18rem 0 .35rem;
+}
+.calendar-map-svg {
+  display: block;
+  max-width: min(100%, 16rem);
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.calendar-map-land { fill: #e4e8de; stroke: #89998b; stroke-width: .7; vector-effect: non-scaling-stroke; }
+.calendar-map-pin { cursor: pointer; touch-action: manipulation; }
+.calendar-map-pin[hidden], .calendar-map-highlight[hidden] { display: none; }
+.calendar-map-pin-hit { fill: transparent; }
+.calendar-map-pin-dot {
+  fill: var(--cal-pine);
+  stroke: var(--cal-fill);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.calendar-map-pin[aria-current="true"] .calendar-map-pin-dot { stroke: var(--cal-brick); stroke-width: 2.5px; }
+.calendar-map-pin:focus-visible { outline: 0; }
+.calendar-map-highlight { pointer-events: none; }
+.calendar-map-highlight circle {
+  fill: none;
+  stroke: var(--cal-brick);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.calendar-map-spot { min-height: 1.45em; text-align: center; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { tourismRegions } from '../site/assets/location-model.js';
 import { antwerpToiletsSource } from '../site/assets/antwerp-toilets.js';
 import { sources } from '../site/assets/sources.js';
 import { andenneOutdoor } from '../site/assets/local-outdoor-routes.js';
@@ -51,6 +52,9 @@ export function aboutPage(layout) {
         [from('verviersParks', 'Ville de Verviers') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor openbare parken en groenplekken op de stadsfiche, zonder bevestigde openingsuren.'],
         [link('Paradigm / Brussel Mobiliteit', 'https://opendata.brussels.be/explore/dataset/limites-administratives-des-communes-en-region-de-bruxelles-capitale/') + ' en ' + link('Open Data Wallonie-Bruxelles', 'https://www.odwb.be/explore/dataset/communesgemeente-belgium/information/'), 'Gemeentegrenzen voor het controleren van locaties.'],
       ])}
+      <section aria-labelledby="streekindeling"><h3 id="streekindeling">Streekindeling</h3>
+        <p>${tourismRegions.map(({ name, source }) => link(name, source)).join(', ')}. Deze toeristische streken vormen een selectie en kunnen elkaar overlappen.</p>
+      </section>
       ${sourceGroup('Kalender en bezoekuren', [
         [from('gent') + ', ' + from('namur', 'agenda van Namen') + ' en ' + from('imio', 'iMio / Open Data Wallonie-Bruxelles'), 'Voor de Gentse, Naamse en aangesloten Waalse agenda’s. Bij gecontroleerde concertlocaties in Komen en Waasten nemen we ook vermeldingen over die onder hun deelgemeente staan.'],
         [from('idees') + ', ' + from('adeps') + ' en ' + from('randonneurs'), 'Voor uitstappen, wandelingen en fietsactiviteiten.'],
@@ -70,7 +74,7 @@ export function aboutPage(layout) {
       ])}
       ${sourceGroup('Kaarten, fietsroutes en meldingen onderweg', [
         [link('iRail-stations', 'https://docs.irail.be/#stations') + ' (' + link('CC0', 'https://creativecommons.org/publicdomain/zero/1.0/') + ') en ' + link('iRail', 'https://irail.be/'), 'Nabije stations bij het begin en einde van de fietsroute. De treinverbinding zoek je op bij iRail; controleer de fietsvoorwaarden bij NMBS.'],
-        [link('SimpleMaps', 'https://simplemaps.com/gis/country/be') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de vereenvoudigde gewestgrenzen op de stedenkaart en bij Mijn bezoeken. De coördinaten zijn afgerond.'],
+        [link('SimpleMaps', 'https://simplemaps.com/gis/country/be') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de vereenvoudigde gewestgrenzen op de stedenkaart, in de kalender en bij Mijn bezoeken. De coördinaten zijn afgerond.'],
         [from('osm', 'OpenStreetMap-bijdragers') + ' en ' + link('BRouter', 'https://brouter.de/brouter-web/'), 'OpenStreetMap levert de routekaart en soms openingsuren van bezienswaardigheden. BRouter berekent het traject en levert gegevens over hoogte en wegdek, waar beschikbaar. Wikidata helpt bij suggesties onderweg.'],
         [link('Nationaal Geografisch Instituut · AdminVector', 'https://www.geo.be/catalog/details/fb1e2993-2020-428c-9188-eb5f75e284b9') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de bewerkte gemeentegrenzen die bepalen door welke stadsgemeenten de fietsroute loopt.'],
         [link('Pin je punt', routeServicesSource.url) + ' en ' + link('ChasseOnWeb', forestNoticeSource.map), 'Bij een gekozen fietsroute zoeken we waar relevant naar Vlaamse fietsvoorzieningen van Toerisme Vlaanderen / OpenStreetMap of Waalse bosmeldingen van de Service public de Wallonie. Een melding is geen bevestiging dat een pad open of dicht is.'],

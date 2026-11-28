@@ -1,6 +1,8 @@
+import { locationFromUrl, locationModel, searchLocations, selectedCitySlugs, writeLocations } from './location-model.js';
+import { installLocationSearch } from './location-search.js';
+
 const form = document.querySelector('#filters');
 const query = document.querySelector('#query');
-const region = document.querySelector('#region');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
 const map = document.querySelector('.directory-map');
@@ -8,14 +10,13 @@ const highlight = map?.querySelector('[data-highlight-layer]');
 const pinName = map?.querySelector('[data-pin-name]');
 const mapBox = pinName?.ownerSVGElement?.viewBox.baseVal;
 const pins = new Map([...document.querySelectorAll('[data-city-pin]')].map(pin => [pin.dataset.cityPin, pin]));
-const normalize = (value) => value.toLocaleLowerCase('nl-BE')
-  .replaceAll('œ', 'oe').replaceAll('æ', 'ae')
-  .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const entries = [...document.querySelectorAll('.city-card')].map((card) => ({
-  card, id: card.dataset.citySlug, search: normalize(card.dataset.names),
-  name: card.querySelector('strong')?.textContent, link: card.querySelector('a'),
+  card, id: card.dataset.citySlug, names: card.dataset.names, province: card.dataset.province,
+  region:card.dataset.region, name: card.querySelector('strong')?.textContent, link: card.querySelector('a'),
   pin: pins.get(card.dataset.citySlug),
 }));
+const locations = locationModel(entries.map(({id,...entry}) => ({...entry,slug:id})));
+let chosen = locationFromUrl(locations, new URLSearchParams(location.search));
 const byId = new Map(entries.map(entry => [entry.id, entry]));
 let focused, hovered, emphasized, roving;
 
@@ -55,11 +56,16 @@ function paint() {
 }
 
 function updateResults() {
-  const tokens = normalize(query.value).split(' ').filter(Boolean);
+  const selection = selectedCitySlugs(locations, chosen);
+  const kust = chosen.includes('area:kust') || (!chosen.length && !!query.value.trim() &&
+    searchLocations(locations,query.value).some(([,matches])=>matches.some(({key})=>key==='area:kust')));
+  const brugge = byId.get('brugge')?.card.querySelector('small');
+  if (brugge) brugge.textContent = kust ? 'West-Vlaanderen · kust via Zeebrugge' : 'West-Vlaanderen';
+  const typed = !selection && query.value.trim() ? new Set(searchLocations(locations, query.value).flatMap(([, matches]) =>
+    matches.flatMap(({slugs})=>[...slugs]))) : null;
   let results = 0;
-  for (const { card, search, pin } of entries) {
-    const matches = (!region.value || card.dataset.region === region.value) &&
-      tokens.every((token) => search.includes(token));
+  for (const { card, id, pin } of entries) {
+    const matches = (!selection || selection.has(id)) && (!typed || typed.has(id));
     card.hidden = !matches;
     if (pin) {
       pin.toggleAttribute('hidden', !matches);
@@ -115,8 +121,14 @@ for (const entry of entries) {
 }
 map?.addEventListener('pointerleave', () => { hovered = undefined; paint(); });
 form.addEventListener('submit', (event) => event.preventDefault());
-query.addEventListener('input', updateResults);
-region.addEventListener('change', updateResults);
-window.addEventListener('pageshow', updateResults);
+const control = installLocationSearch(form.querySelector('[data-location-search]'), locations, chosen, (keys) => {
+  chosen = keys;
+  history.replaceState(null,'',writeLocations(locations,new URL(location.href),keys));
+  updateResults();
+}, updateResults);
+window.addEventListener('pageshow', () => {
+  chosen = locationFromUrl(locations, new URLSearchParams(location.search));
+  control.set(chosen,false); updateResults();
+});
 form.hidden = false;
 updateResults();

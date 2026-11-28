@@ -273,8 +273,8 @@ const plannerCities = cities.filter(({ coordinates }) => coordinates).map(({ slu
 }));
 
 const calendarCatalog = {
-  cities: cities.map(({ slug, name, names, code, region, cityUrl, coordinates }) => ({
-    slug, name, names, code, region, qid: cityUrl.split('/').at(-1),
+  cities: cities.map(({ slug, name, names, code, region, province, cityUrl, coordinates }) => ({
+    slug, name, names, code, region, province, qid: cityUrl.split('/').at(-1),
     ...(coordinates && { lat: Number(coordinates.latitude), lon: Number(coordinates.longitude) }),
   })),
   events: cities.flatMap(({ slug, events }) => events.filter(({ edition, start }) => edition && /^\d{4}-\d{2}-\d{2}(?:T.+)?$/.test(start ?? ''))

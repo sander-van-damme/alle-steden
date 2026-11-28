@@ -1,10 +1,12 @@
-import { allSourcesLink, sourceSection } from './source-section.mjs';
+import { allSourcesLink, regionBoundaryCredit, sourceSection } from './source-section.mjs';
+import { locationSearch } from './location-template.mjs';
+import { calendarMap } from './calendar-map.mjs';
 import { calendarEvent, eventTime, labelDay, mergeCalendarEvents } from '../site/assets/calendar-core.js';
 import { localToday } from '../site/assets/sources.js';
 
 const escape = (raw) => String(raw ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const weekdays = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
-export const calendarHead = '<link rel="stylesheet" href="/assets/calendar.css"><script type="module" src="/assets/calendar.js"></script>';
+export const calendarHead = '<link rel="stylesheet" href="/assets/calendar.css"><link rel="stylesheet" href="/assets/location-search.css"><link rel="stylesheet" href="/assets/calendar-map.css"><script type="module" src="/assets/calendar.js"></script>';
 
 export function calendarMain({ cities, events }, now = new Date()) {
   const cityNames = Object.fromEntries(cities.map(({ slug, name }) => [slug, name]));
@@ -28,8 +30,7 @@ export function calendarMain({ cities, events }, now = new Date()) {
     </section>
     <div id="calendar-app" hidden>
       <form class="calendar-filters" id="calendar-filters">
-        <label>Gewest <select name="region" id="calendar-region"><option value="">Heel België</option></select></label>
-        <label>Stad <select name="city" id="calendar-city"><option value="">Alle steden</option></select></label>
+        ${locationSearch('calendar-location')}
         <label>Soort activiteit <select name="category" id="calendar-category"><option value="">Alle soorten</option></select></label>
       </form>
       <div class="calendar-workspace">
@@ -49,6 +50,7 @@ export function calendarMain({ cities, events }, now = new Date()) {
             <div id="calendar-grid" role="rowgroup"></div>
           </div>
           <div class="calendar-key"><span class="calendar-day-count" aria-hidden="true">12</span> Aantal evenementen in deze kalender</div>
+          ${calendarMap(escape)}
         </section>
         <section class="calendar-list-panel" aria-labelledby="calendar-agenda-title">
           <div class="calendar-list-heading">
@@ -61,11 +63,11 @@ export function calendarMain({ cities, events }, now = new Date()) {
         </section>
       </div>
       <details class="calendar-sources"><summary>Over deze kalender</summary>
-        <p>Niet alle evenementen staan in deze kalender. Kies een stad om gerichter te zoeken en kijk ook in de agenda van de stad of organisator.</p>
+        <p>Niet alle evenementen staan in deze kalender. Kies één stad om ook de stadsgebonden agenda’s te raadplegen. Kijk ook bij de organisator.</p>
         <p>Alle tijden zijn Belgisch. Voor terugkerende markten tonen we de gewone uren. Controleer bij de organisator of de markt doorgaat en op dezelfde plek staat.</p>
       </details>
     </div>
     <p id="calendar-load-error" class="calendar-load-error" role="status" hidden>De interactieve kalender kon niet laden. Je vindt hierboven wel een selectie van komende evenementen.</p>
-    ${sourceSection(`<ul role="list" id="calendar-sources" hidden></ul><p>${allSourcesLink}.</p>`)}
+    ${sourceSection(`<ul role="list" id="calendar-sources" hidden></ul><p>${regionBoundaryCredit}</p><p>${allSourcesLink}.</p>`)}
   </main>`;
 }

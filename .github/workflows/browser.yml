@@ -26,7 +26,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.mjs
       - run: node tests/city-map-browser.mjs
+      - run: node tests/location-browser.mjs
       - run: node tests/calendar-browser.mjs
+      - run: node tests/calendar-map-browser.mjs
       - run: node tests/route-view-browser.mjs
       - run: node tests/surface-browser.mjs
       - run: node tests/planner-ui-browser.mjs

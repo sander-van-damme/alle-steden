@@ -80,14 +80,11 @@ try {
   const query = desktop.locator('#query');
   assert.ok((await query.boundingBox()).y < 250, 'The city search starts in the first viewport.');
   assert.ok((await desktop.locator('.directory-map-svg').boundingBox()).y < 390, 'The map does not compete with a photo header.');
-  await query.fill('Liege');
-  assert.equal(await desktop.locator('.city-card:visible').count(), 1);
-  assert.match(await desktop.locator('.city-card:visible').innerText(), /Luik/);
-  await desktop.locator('#region').selectOption({ label: 'Vlaanderen' });
+  await query.fill('niets-geen-stad');
   assert.equal(await desktop.locator('.city-card:visible').count(), 0);
   assert.ok(await desktop.locator('#empty').isVisible());
-  await desktop.locator('#region').selectOption('');
   await query.fill('gand');
+  assert.equal(await desktop.locator('.city-card:visible').count(), 1);
   const gent = desktop.locator('.city-card:visible a');
   await gent.press('Enter');
   await desktop.waitForURL(base + city);
@@ -377,7 +374,7 @@ try {
     assert.equal(await p.getByRole('heading', { level:1 }).innerText(), 'Over Alle Steden');
     assert.equal(await footer.getByRole('link', { name:'Over', exact:true }).getAttribute('aria-current'), 'page');
     assert.deepEqual(await p.locator('.info-page h3').allTextContents(),
-      ['Steden en bezienswaardigheden', 'Kalender en bezoekuren', 'Kaarten, fietsroutes en meldingen onderweg']);
+      ['Steden en bezienswaardigheden', 'Streekindeling', 'Kalender en bezoekuren', 'Kaarten, fietsroutes en meldingen onderweg']);
     assert.equal(await p.getByRole('main').getByRole('link', { name:'BRouter' }).count(), 1);
     assert.equal(await p.getByRole('main').getByRole('link', { name:'Ville de Verviers' }).count(), 1);
     assert.equal(await p.getByRole('main').locator('button, a[href*="github.com"], a[href$=".ttl"]').count(), 0);

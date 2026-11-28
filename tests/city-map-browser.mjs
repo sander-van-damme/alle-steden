@@ -77,11 +77,10 @@ try {
   const point = await dotPosition(desktop, 'gent');
   await desktop.mouse.move(point.x, point.y);
   assert.ok(await card.evaluate(e=>e.classList.contains('is-active')));
-  await desktop.locator('#region').selectOption({label:'Wallonië'});
+  await desktop.locator('#query').fill('Xyz-Geen-Locatie');
   assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 0);
   assert.equal(await desktop.locator('[data-pin-highlight]').count(), 0);
   assert.equal(await mapName.isVisible(), false);
-  await desktop.locator('#region').selectOption('');
   await desktop.locator('#query').fill('ant');
   const candidate = desktop.locator('[data-city-pin][tabindex="0"]');
   const first = await candidate.getAttribute('data-city-pin');

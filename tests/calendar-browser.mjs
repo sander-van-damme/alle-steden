@@ -161,10 +161,11 @@ try {
   assert.equal(await desktop.getByText('Niet uitgewerkte herhaling', { exact: true }).count(), 0);
   assert.equal(await desktop.getByText('STAM', { exact: true }).count(), 0);
   assert.equal(await desktop.getByText('Doorlopende Gentse markt', { exact: true }).count(), 0);
-  await desktop.locator('#calendar-region').selectOption('Wallonië');
+  await desktop.goto(origin + '/kalender/?maand=2026-12&gewest=Walloni%C3%AB');
   await loaded(desktop);
-  assert.equal(await desktop.locator('#calendar-city option[value="gent"]').count(), 0);
-  await desktop.locator('#calendar-city').selectOption('verviers');
+  assert.equal(await desktop.getByRole('button',{name:'Verwijder Wallonië'}).count(),1);
+  await desktop.getByLabel('Locatie',{exact:true}).fill('verviers');
+  await desktop.getByRole('button',{name:'Verviers, stad'}).click();
   await loaded(desktop);
   assert.equal(await desktop.locator('.calendar-event').count(), 1);
   await checkCalendarCounts(desktop, 1);
@@ -191,7 +192,8 @@ try {
   await install(race, { pauseGent });
   await race.goto(origin + '/kalender/?maand=2026-12');
   await race.getByText('We zoeken naar meer evenementen', { exact: false }).waitFor();
-  await race.locator('#calendar-region').selectOption('Wallonië');
+  await race.getByLabel('Locatie',{exact:true}).fill('verviers');
+  await race.getByRole('button',{name:'Verviers, stad'}).click();
   await loaded(race);
   releaseGent();
   assert.ok(await race.getByRole('link', { name: fixture.title }).isVisible());

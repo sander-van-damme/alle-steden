@@ -1,5 +1,6 @@
 import { routeServicesSource } from '../site/assets/route-services.js';
 import { allSourcesLink, regionBoundaryCredit, sourceSection } from './source-section.mjs';
+import { locationSearch } from './location-template.mjs';
 import { calendarMain, calendarHead } from './calendar-template.mjs';
 import { cityDirectoryMap } from './city-directory-map.mjs';
 import { routeCityBoundaryCredit } from '../site/assets/route-city-passages.js';
@@ -191,11 +192,8 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
 }
 
 export function indexPage(cities) {
-  const regionOptions = [...new Set(cities.map((city) => city.region))]
-    .sort((a, b) => a.localeCompare(b, 'nl'))
-    .map((region) => `<option>${escapeHtml(region)}</option>`).join('');
   const cards = cities.map(({ name, names, slug, region, province }) => `
-    <li class="city-card" data-city-slug="${escapeHtml(slug)}" data-names="${escapeHtml(names.join(' '))}" data-region="${escapeHtml(region)}">
+    <li class="city-card" data-city-slug="${escapeHtml(slug)}" data-names="${escapeHtml(names.join(' '))}" data-region="${escapeHtml(region)}" data-province="${escapeHtml(province ?? '')}">
       <a href="/steden/${slug}/">
         <span><strong>${escapeHtml(name)}</strong><small>${escapeHtml(province ?? region)}</small></span>
 
@@ -205,7 +203,7 @@ export function indexPage(cities) {
   return layout({
     title: 'Steden · Alle Steden',
     active: 'cities',
-    script: '<link rel="stylesheet" href="/assets/city-directory.css"><script src="/assets/filter.js" defer></script>',
+    script: '<link rel="stylesheet" href="/assets/city-directory.css"><link rel="stylesheet" href="/assets/location-search.css"><script type="module" src="/assets/filter.js"></script>',
     main: `<main id="inhoud" class="wrap home">
       <section id="steden" class="directory" aria-labelledby="directory-title">
         <header class="directory-heading">
@@ -214,14 +212,9 @@ export function indexPage(cities) {
         </header>
         <p class="directory-scope">Gemeenten met een officiële stadstitel.</p>
         <form id="filters" class="filters" role="search" hidden>
-          <label>Zoek op stadsnaam
-            <input type="search" id="query" placeholder="Gent of Liège" autocomplete="off">
-          </label>
-          <label>Gewest
-            <select id="region"><option value="">Heel België</option>${regionOptions}</select>
-          </label>
+          ${locationSearch('query')}
         </form>
-        <p id="empty" class="source-status" hidden>Geen steden gevonden. Probeer een andere naam of een ander gewest.</p>
+        <p id="empty" class="source-status" hidden>Geen steden gevonden. Probeer een andere locatie.</p>
         <div class="directory-workspace">
           ${cityDirectoryMap(cities, escapeHtml)}
           <div class="directory-list"><h2>Op naam</h2><ul class="city-grid" id="city-list">${cards}</ul></div>
@@ -232,7 +225,7 @@ export function indexPage(cities) {
         <div><h2>De Graslei in Gent</h2><p>Historische gevels aan de Leie.</p>
         <a href="/steden/gent/">Naar de stadsfiche van Gent ${arrow}</a></div>
       </aside>
-      ${sourceSection(`<p>${regionBoundaryCredit}</p><p>Steden en locaties: <a href="https://www.wikidata.org/">Wikidata</a>. Foto van de Graslei: <a href="https://commons.wikimedia.org/wiki/File:The_Graslei,_Gent.jpg">Poliphilo</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0</a>).</p>`)}
+      ${sourceSection(`<p>${regionBoundaryCredit}</p><p>Steden en locaties: <a href="https://www.wikidata.org/">Wikidata</a>. Foto van de Graslei: <a href="https://commons.wikimedia.org/wiki/File:The_Graslei,_Gent.jpg">Poliphilo</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0</a>).</p><p><a href="/over/#streekindeling">Bronnen voor de streekindeling</a>.</p>`)}
     </main>`,
   });
 }
