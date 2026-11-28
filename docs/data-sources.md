@@ -31,9 +31,11 @@ Interne werklijst voor de agenda, stadsfiches en fietsplanner. Niet gelinkt vanu
 | `route-city-boundaries` · actief | [Nationaal Geografisch Instituut · AdminVector 4.1](https://www.geo.be/catalog/details/fb1e2993-2020-428c-9188-eb5f75e284b9) · stadsgemeenten die de berekende fietsroute kruist | CC BY 4.0; bewerkte snapshot 16 juli 2026 | Exacte koppeling van 138 NIS-codes en conservatieve geometrie, lokaal in de browser. [Methode en reproduceerbare bron](route-city-boundaries.md). |
 | `pinJePunt` · actief | [Pin je punt](https://toerismevlaanderen.be/nl/thema/fietsen/pinjepunt-output) · optionele fietsvoorzieningen | © OpenStreetMap-bijdragers (ODbL), via Toerisme Vlaanderen | Twee WFS-lagen (openbaar toilet, fietspomp/herstel); automatisch bij de gekozen route waar de bron dekking heeft. Functie, toegang en opening niet gegarandeerd. Zie [routevoorzieningen](route-services-sources.md). |
 
-## Gedateerde organisatorvermelding · Kerstmarkt Malmedy
+## Gedateerde organisatorvermeldingen · Kerstmarkt en kerstparade Malmedy
 
 De [organisator van Cité de Noël](https://www.citedenoel.be/fr/marche) bevestigt zestien marktdagen op de esplanade van het Malmundarium, in vier blokken van donderdag tot en met zondag. De sluiting om middernacht hoort bij de voorafgaande openingsdag. Op 28 november toonde de kalender voor Malmedy na laden geen relevante markt en gaf de gemeentelijke iMio-query geen resultaten. De [regionale titel die markt en ijspiste bundelt](https://www.ostbelgien.eu/en/events/fiche/2026-11-26/christmas-market-and-ice-rink-malmedy) geeft geen afzonderlijke marktdagen en wordt niet geïmporteerd. De schaatsbaan heeft een apart schema en is niet in deze marktvermelding opgenomen. Geen jaarlijkse herhaling, foto's, beschrijvingen van de bron of bevestigde plannerstop.
+
+De [organisator van de kerstparade](https://www.lamagiedenoel.be/infospratiques) bevestigt op 20 december 2026 het gratis vertrek om 19.00 uur tegenover het ziekenhuis en de verkeersbeperkingen langs het parcours vanaf 17.30 uur. Place Albert 1er is de finish, niet de start. Op 28 november toonde de live agenda na het laden op mobiel en desktop wel de markt, maar geen parade. Eén aparte vermelding op basis van de organisator, geen einduur, fietsafsluiting of kopie van het programma.
 
 ## Gedateerde organisatorvermeldingen · Antwerpen en Oostende
 

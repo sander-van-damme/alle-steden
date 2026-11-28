@@ -68,3 +68,13 @@ wd:Q159838 a schema:City ;
         [ a schema:SaleEvent ; schema:startDate "2026-12-20T12:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-21T00:00:00+01:00"^^xsd:dateTime ] ;
     schema:url <https://www.citedenoel.be/fr/marche> ;
     dcterms:source <https://www.citedenoel.be/fr/marche> .
+
+<#kerstparade-2026> a schema:Event ;
+    schema:name "Kerstparade in Malmedy"@nl ;
+    schema:genre "Parade"@nl ;
+    schema:description "Gratis. De stoet vertrekt in de rue Devant les Religieuses, tegenover het ziekenhuis, en eindigt op de Place Albert 1er. Vanaf 17.30 uur is het parcours afgesloten voor verkeer. De organisator geeft de toegangsinfo."@nl ;
+    schema:location wd:Q159838 ;
+    schema:startDate "2026-12-20T19:00:00+01:00"^^xsd:dateTime ;
+    schema:isAccessibleForFree true ;
+    schema:url <https://www.lamagiedenoel.be/infospratiques> ;
+    dcterms:source <https://www.lamagiedenoel.be/infospratiques> .
