@@ -31,6 +31,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>
     await cityEntry(page,origin,'aat');
     await openAdvanced(page);
     await chooseEnd(page,'lessen');
+    await page.locator(loc.date).fill('2026-11-26');
     await build(page);
     const trip=selected(page); await trip.waitFor({timeout:45_000});
     const panel=trip.locator('[data-itinerary-rail]');

@@ -41,7 +41,7 @@ try {
       assert.match(await page.locator('.pages-preview').innerText(), /Niet alle live gegevens en controles zijn beschikbaar/u);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://allesteden.bysander.net/');
       assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex');
-      await page.getByRole('heading',{name:'Plan je fietsdag'}).waitFor();
+      await page.getByRole('heading',{name:'Plan je route'}).waitFor();
       await activate(page,page.getByRole('link',{name:'Bekijk alle steden'}));
       await page.waitForURL(local + prefix + '/steden/');
       await page.locator('#query').fill('aat');

@@ -8,7 +8,10 @@ export const itineraryDistanceSteps = Object.freeze([
   ...steps(0,30,1), ...steps(35,100,5), ...steps(110,coarseItineraryKm,10),
   ...steps(coarseItineraryKm+25,maximumItineraryKm,25),
 ]);
-export function sliderIndexForKm(km) {
-  return itineraryDistanceSteps.reduce((best,value,index)=>
-    Math.abs(value-km)<Math.abs(itineraryDistanceSteps[best]-km)?index:best,0);
+export function sliderIndexForKm(km, distances = itineraryDistanceSteps) {
+  return distances.reduce((best,value,index)=>
+    Math.abs(value-km)<Math.abs(distances[best]-km)?index:best,0);
 }
+
+export const walkingDistanceSteps = Object.freeze(steps(0, 40, 1));
+export const distanceStepsFor = mode => mode === 'walk' ? walkingDistanceSteps : itineraryDistanceSteps;

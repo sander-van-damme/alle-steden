@@ -1,7 +1,8 @@
+import { mobilityFor } from './planner-mobility.js';
 import { sitePath } from './site-paths.js';
 import { getJson } from './sources.js';
 import { geocodeDeparture } from './departure-origin.js';
-import { calendarDay, approxKm } from './planner-core.js';
+import { approxKm } from './planner-core.js';
 import { findRoutePois } from './planner-routing.js';
 import { generateDistanceRoutes } from './planner-itinerary.js';
 import { bindItineraryEditor } from './planner-itinerary-ui.js';
@@ -16,7 +17,6 @@ import { makeStopCandidates, pointAtKm, routeLegs, stopMinuteOptions } from './p
 const form = document.querySelector('#planner-itinerary-form');
 const status = document.querySelector('#planner-itinerary-status');
 const result = document.querySelector('#planner-itinerary-result');
-const today = calendarDay();
 const nf = new Intl.NumberFormat('nl-BE', { maximumFractionDigits:1 });
 const fmt = value => nf.format(value);
 const dayName = new Intl.DateTimeFormat('nl-BE',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'});
@@ -221,7 +221,7 @@ async function loadPassages(view) {
   }
   if(selected===view){
     renderPassed(view); choices(view);
-    if(view.trip.multiDay)return; // No date-sensitive facility suggestions for unplanned stages.
+    if(view.trip.multiDay || view.trip.mode==='walk')return; // No date-sensitive facility suggestions for unplanned stages.
     view.localServices=localRouteServices(view.trip,view.passage);
     if(view.localServices.length)updateServices(view);
     if(view.passage.cities.some(city=>city.slug==='brussel')){
@@ -306,7 +306,7 @@ function updateServices(view) {
   renderServices(view);syncMarkers(view);renderAvailability(view);
 }
 function syncJourney(view) {
-  if (!view.railSlot || selected!==view) return;
+  if (!view.railSlot || selected!==view || view.trip.mode==='walk') return;
   const stops=[...view.stops.values()].sort((a,b)=>a.kmAlongRoute-b.kmAlongRoute);
   const signature=JSON.stringify(stops.map(({key,minutes})=>[key,minutes]));
   if(view.rail?.signature===signature)return;
@@ -336,16 +336,19 @@ function renderSelected(model,index) {
   if(search!==model||!model.trips[index])return;
   clearSelection(); model.index=index;
   model.choices?.querySelectorAll('[data-distance-route-choice]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-  const trip={...model.trips[index],distanceDriven:true,multiDay:model.trips[index].km>=200};
-  const article=el('article',null,'itinerary-route'); article.dataset.itineraryTrip=''; article.dataset.selectedDate=trip.date;
+  const mobility=mobilityFor(model.request.mode);
+  const trip={...model.trips[index],distanceDriven:true,multiDay:model.trips[index].km>=mobility.multiDayAt};
+  const article=el('article',null,'itinerary-route'); article.dataset.itineraryTrip=''; article.dataset.mode=trip.mode;
+  if(trip.date)article.dataset.selectedDate=trip.date;
   const header=el('header',null,'itinerary-route-heading');
   const heading=el('h2',title(trip)), metrics=el('p',null,'itinerary-route-metrics');
   const km=el('strong',fmt(trip.km)+' km'); km.dataset.itineraryKm=String(trip.km);
   const minutes=duration(trip.bikeMinutes);
   const long = trip.multiDay;
-  metrics.append(km,(minutes?' · ca. '+minutes+(long?' totale fietstijd':' fietsen'):'')+
-    (long?'':' · '+dayName.format(new Date(trip.date+'T12:00:00Z'))));
+  metrics.append(mobility.label+' · ',km,(minutes?' · ca. '+minutes+(long?' totale '+mobility.time:' '+mobility.movement):'')+
+    (!long&&trip.date?' · '+dayName.format(new Date(trip.date+'T12:00:00Z')):''));
   header.append(heading,metrics);
+  if (!trip.date) header.append(el('p','Zonder datum worden openingsuren, tijdelijke afsluitingen en treinuren niet gecontroleerd.','planner-hint'));
   if (model.originWarning) header.append(el('p',model.originWarning,'planner-hint'));
   if (long) header.append(el('p','Eén doorlopend traject. Dagetappes, overnachtingen, openingsuren en tijdelijke afsluitingen zijn niet ingepland of gecontroleerd.','planner-hint'));
   if(trip.landmarks?.length){
@@ -358,14 +361,16 @@ function renderSelected(model,index) {
     passedSlot:el('div'),serviceSlot:el('div'),extrasStatus:el('p',null,'planner-hint itinerary-extras-status')};
   selected=view;
   view.extrasStatus.hidden=true;view.extrasStatus.setAttribute('role','status');
-  view.notices=long?null:renderRouteNotices(trip);
+  view.notices=long||!trip.date?null:renderRouteNotices(trip);
   view.map=renderRouteView(trip,{routeNotices:false,onStopToggle:key=>toggleMapStop(view,key)});
   const railSlot=el('div');
-  view.railSlot=railSlot;
+  view.railSlot=trip.mode==='walk'?null:railSlot;
   const routeLayout=el('div',null,'itinerary-route-layout');
   article.append(header);
   if(view.notices)article.append(view.notices);
-  routeLayout.append(railSlot,view.map??el('p','De routekaart is niet beschikbaar.','planner-hint'));
+  if(view.railSlot)routeLayout.append(railSlot);
+  else routeLayout.classList.add('itinerary-route-layout-solo');
+  routeLayout.append(view.map??el('p','De routekaart is niet beschikbaar.','planner-hint'));
   article.append(routeLayout);
   article.append(view.passedSlot,view.serviceSlot,makeStopEditor(view),view.extrasStatus);
   model.routeSlot.replaceChildren(article);
@@ -376,7 +381,8 @@ function renderSelected(model,index) {
 async function calculate(request) {
   reset();
   const model={request,controller:new AbortController(),trips:[]};search=model;
-  setStatus('Fietsroute zoeken…','loading');
+  const mobility=mobilityFor(request.mode);
+  setStatus(mobility.routeLabel+' zoeken…','loading');
   // Wait until the visitor asks for a route, but overlap the fixed same-origin
   // asset with routing. It receives no route or visit data. Do not cache errors.
   model.boundaryLoad=import('./route-city-passages.js').then(({loadRouteCityBoundaries})=>
@@ -391,20 +397,23 @@ async function calculate(request) {
         const message=found.state==='unavailable'?'Adres zoeken lukt nu niet. Probeer een stad of je locatie.':
           'Geen uniek adres gevonden. Controleer straat, huisnummer en postcode, of kies een stad.';
         if(!request.startSlug){setStatus(message,'error');return;}
-        model.originWarning=message+' Hieronder staat alleen je fietsrit.';
+        model.originWarning=message+' Hieronder staat alleen je route.';
       }
     }
     if (!request.startSlug && request.originCity) {
-      request.startSlug=cities.filter(city=>city.slug!==request.endSlug).reduce((best,city)=>
-        !best || approxKm(request.originCity,city)<approxKm(request.originCity,best)?city:best,null)?.slug;
+      const excluded=new Set([request.endSlug,...request.viaSlugs]);
+      const nearby=cities.filter(city=>!excluded.has(city.slug)).reduce((best,city)=>
+        !best || approxKm(request.originCity,city)<approxKm(request.originCity,best)?city:best,null);
+      request.startSlug=nearby?.slug;
+      if (nearby&&request.originCity.privatePoint) model.originWarning='Deze route begint in '+nearby.name+', niet aan je exacte vertrekpunt.';
     }
     const shape=request.loop===true?'loop':(request.loop||'oneway');
     const data=await generateDistanceRoutes(cities,{city:request.startSlug,finish:request.endSlug||undefined,
-      date:request.date,minKm:request.minKm,maxKm:request.maxKm,loop:shape},{signal:model.controller.signal});
+      date:request.date,mode:request.mode,via:request.viaSlugs,minKm:request.minKm,maxKm:request.maxKm,loop:shape},{signal:model.controller.signal});
     if(search!==model||model.controller.signal.aborted)return;
     model.trips=data.trips;
     if(!data.trips.length){
-      setStatus(data.notes?.[0]||'Geen fietsrit gevonden binnen deze afstand.','error');return;
+      setStatus(data.notes?.[0]||'Geen route gevonden binnen deze afstand.','error');return;
     }
     model.routeSlot=el('div');
     if(model.trips.length>1){
@@ -428,7 +437,7 @@ try{
   cities=catalog.filter(city=>typeof city?.slug==='string'&&Number.isFinite(city.lat)&&Number.isFinite(city.lon))
     .map(city=>({...city,places:Array.isArray(city.places)?city.places:[],events:Array.isArray(city.events)?city.events:[]}));
   if(!cities.length)throw new Error('Geen steden');
-  bindItineraryEditor(form,{cities,startSlug:new URLSearchParams(location.search).get('city')||'',today,onBuild:calculate,onEdit:()=>{
+  bindItineraryEditor(form,{cities,startSlug:new URLSearchParams(location.search).get('city')||'',onBuild:calculate,onEdit:()=>{
     if(search)reset('Instellingen gewijzigd. Bereken je route opnieuw.');
   }});
   setStatus('');

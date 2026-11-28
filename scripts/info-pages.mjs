@@ -105,14 +105,14 @@ export function privacyPage(layout) {
         <li><strong>Via een link.</strong> Ga je naar een organisator of andere site, dan geldt daar het eigen privacybeleid.</li>
       </ul>
     </section>
-    <section><h2>Wat deelt de fietsplanner?</h2>
+    <section><h2>Wat deelt de routeplanner?</h2>
       <ul class="info-sources">
         <li><strong>Vertrekadres of locatie.</strong> We bewaren die niet in browseropslag en zetten ze niet in de URL of je GPX. Als je een ingevoerd adres gebruikt, krijgt <a href="https://opendata.bosa.be/index.nl.html">BeSt (FOD BOSA)</a> straat, huisnummer, postcode en je IP-adres om de coördinaten op te zoeken. Voor een fietsverbinding naar of van het station krijgt BRouter coördinaten, geen adres.</li>
-        <li>${link('BRouter', brouter)} krijgt coördinaten om fietsritten te berekenen en registreert die volgens zijn <a href="https://brouter.de/privacypolicy.html">privacybeleid</a> samen met je IP-adres gedurende twee weken, plus tien dagen in back-ups. Als je dat niet wilt voor je exacte vertrekpunt, gebruik dan een stad. De routekaart vraagt kaartbeelden rechtstreeks op bij ${link('OpenStreetMap', osm)}.</li>
+        <li>${link('BRouter', brouter)} krijgt coördinaten om fiets-, wielren- of wandelroutes te berekenen en registreert die volgens zijn <a href="https://brouter.de/privacypolicy.html">privacybeleid</a> samen met je IP-adres gedurende twee weken, plus tien dagen in back-ups. Als je dat niet wilt voor je exacte vertrekpunt, gebruik dan een stad. De routekaart vraagt kaartbeelden rechtstreeks op bij ${link('OpenStreetMap', osm)}.</li>
         <li>Voor je gekozen rit kan je browser automatisch het gebied opvragen bij Pin je punt en ChasseOnWeb; bij ChasseOnWeb ook voor de gekozen datum. Voor stopideeën kan Wikidata enkele punten op de route krijgen.</li>
         <li>Bij een rit door de gemeente Stad Brussel vraagt je browser de openbare toilettenlijst rechtstreeks bij Stad Brussel op, en buiten de winterstop ook de lijst met drinkwaterpunten. De aanbieder ziet je IP-adres, maar krijgt geen routepunten, datum of cookies van de site. Je browser zoekt lokaal welke voorzieningen dicht bij de route liggen.</li>
         <li>Bij een rit door het Brussels Hoofdstedelijk Gewest haalt je browser de openbare pompenlijst op bij Brussel Mobiliteit. De aanbieder ziet je IP-adres, maar krijgt geen routepunten, datum of cookies van de site.</li>
-        <li>De planner kiest nabije stations in je browser. Als je een vertrekplaats invult en een rit met trein berekent, vraagt je browser treinuren bij iRail op. iRail krijgt je IP-adres, de stations, de datum en het vroegste vertrekuur. Je adres en routecoördinaten worden niet meegestuurd naar iRail. Voor fietsritten naar stations krijgt BRouter wel de coördinaten van die routepunten.</li>
+        <li>De planner kiest nabije stations in je browser. Als je een vertrekplaats en datum invult en een fiets- of wielrenrit berekent, kan je browser treinuren bij iRail opvragen. iRail krijgt je IP-adres, de stations, de datum en het vroegste vertrekuur. Je adres en routecoördinaten worden niet meegestuurd naar iRail. Voor fietsritten naar stations krijgt BRouter wel de coördinaten van die routepunten.</li>
         <li>Cloudflare vraagt voor RAVeL alleen de algemene meldingenlijst op. Je browser vergelijkt die lokaal met je route en datum, bepaalt de doorkruiste stadsgemeenten en maakt het GPX-bestand.</li>
       </ul>
     </section>

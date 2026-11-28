@@ -1,3 +1,4 @@
+import { mobilityFor, mobilityModes } from './planner-mobility.js';
 import { matchesActivity } from './planner-activities.js';
 
 const brouterUrl = 'https://brouter.de/brouter';
@@ -268,21 +269,23 @@ export function normalizeBRouter(data, via = []) {
   };
 }
 
-export async function fetchRoute(waypoints, { signal, fetcher = defaultFetch, alternativeIndex = 0, longSection = false, privatePoints = false } = {}) {
+export async function fetchRoute(waypoints, { signal, fetcher = defaultFetch, alternativeIndex = 0, longSection = false, privatePoints = false, mode = 'cycle' } = {}) {
   if (!Number.isInteger(alternativeIndex) || alternativeIndex < 0 || alternativeIndex > 1) {
     throw new RangeError('Vraag de hoofdroute of de eerste alternatieve route op.');
   }
+  if (!Object.hasOwn(mobilityModes,mode)) throw new RangeError('Kies fietsen, wielrennen of wandelen.');
+  const mobility = mobilityFor(mode);
   const points = normalizedWaypoints(waypoints);
   signal?.throwIfAborted();
   const url = new URL(brouterUrl);
   const lonlats = points.map((p) => p.join(',')).join('|');
-  const key = lonlats + '|' + alternativeIndex;
-  url.search = new URLSearchParams({ lonlats, profile: 'trekking', alternativeidx: String(alternativeIndex), format: 'geojson' });
+  const key = [lonlats,mobility.profile,alternativeIndex].join('|');
+  url.search = new URLSearchParams({ lonlats, profile: mobility.profile, alternativeidx: String(alternativeIndex), format: 'geojson' });
   const run = async (queue) => {
     const cached = !privatePoints && fetcher === defaultFetch && memoGet(routeCache, key);
     if (cached) return cached;
     const data = await readJson(url, { signal, timeout: longSection === true ? 18_000 : 11_000, fetcher, queue, privatePoints });
-    const route = normalizeBRouter(data, points);
+    const route = { ...normalizeBRouter(data, points), source: { ...routeSource, label:'BRouter · '+mobility.profileLabel }, mode };
     if (!privatePoints && fetcher === defaultFetch) memoSet(routeCache, key, route);
     return route;
   };

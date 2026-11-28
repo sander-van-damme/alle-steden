@@ -74,7 +74,7 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
   const home=originCity ? nearestStation([originCity.lon,originCity.lat]) : null;
   const host=make(doc,'section',null,'itinerary-rail');
   host.dataset.itineraryRail='';
-  const heading=make(doc,'h3',trip.multiDay?'Je traject':'Je dag op de fiets');
+  const heading=make(doc,'h3',trip.multiDay||!trip.date?'Je traject':'Je dag op de fiets');
   const list=make(doc,'ol',null,'itinerary-rail-timeline');
   host.append(heading,list);
   const step = (label,content,extra) => {
@@ -98,7 +98,7 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
   const cycleSpan=make(doc,'span');
   const badge=(char)=>{const value=make(doc,'b',char,'itinerary-rail-badge');value.setAttribute('aria-hidden','true');return value;};
   cycleSpan.append(badge('A'),' '+from+' → ',badge(trip.loop||trip.roundtrip?'A':'B'),' '+to+' · '+kilometres.format(trip.km)+' km');
-  const cycleRow=step('Fietsrit',cycleSpan);
+  const cycleRow=step(trip.mode==='road'?'Wielrenrit':'Fietsrit',cycleSpan);
   if(stops.length) {
     const onRide=make(doc,'ul',null,'itinerary-journey-stops');
     for(const stop of stops)onRide.append(make(doc,'li',stop.name+' · ca. '+stop.minutes+' min'));
@@ -110,7 +110,7 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
     const back=railUrl({from:end.id,to:start.id});
     if(back)host.append(anchor(doc,'Terug van '+end.name+' naar '+start.name,back));
   }
-  if (!trip.multiDay && home && start && end && departure) {
+  if (!trip.multiDay && validDay(trip.date) && home && start && end && departure) {
     const status=make(doc,'p','Treinuren en aansluitingen zoeken…','planner-hint');
     status.setAttribute('role','status');
     host.append(status);

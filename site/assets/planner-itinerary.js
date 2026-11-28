@@ -1,4 +1,5 @@
-import { approxKm, combineRouteLegs, calendarDay, scenicEvidence, validDay, validRoute, visitWindows } from './planner-core.js';
+import { mobilityFor, mobilityModes } from './planner-mobility.js';
+import { approxKm, combineRouteLegs, scenicEvidence, validDay, validRoute, visitWindows } from './planner-core.js';
 import { fetchRoute as fetchBikeRoute, distanceToRoute } from './planner-routing.js';
 import { exteriorAlong, landmarkRouteFits, landmarkWaypoints, riddenLandmarks } from './planner-landmarks.js';
 
@@ -45,7 +46,7 @@ function routeKey(route) {
 }
 
 function plausible(points) {
-  return points.length >= 2 && points.length <= 4 && points.every(validPoint) &&
+  return points.length >= 2 && points.length <= 6 && points.every(validPoint) &&
     points.slice(1).every((p, i) => approxKm(points[i], p) >= 0.08);
 }
 
@@ -225,19 +226,19 @@ function cityFor(cities, value) {
   return validPoint(city) ? city : null;
 }
 
-function asTrip(route, start, finish, date, shape, score, index, actualLoop, departure) {
+function asTrip(route, start, finish, via, date, shape, score, index, actualLoop, departure, mode) {
   const bikeMinutes = Math.ceil(route.minutes);
-  const hasTimes = Number.isInteger(departure) && departure >= 0 && departure < 1440 && departure + bikeMinutes < 1440;
+  const hasTimes = Boolean(date) && Number.isInteger(departure) && departure >= 0 && departure < 1440 && departure + bikeMinutes < 1440;
   return {
-    id: 'afstand-' + date + '-' + start.slug + '-' + index,
-    date, startCity: start, destinationCity: finish ?? undefined,
-    cities: finish ? [start, finish] : [start],
+    id: 'afstand-' + (date || 'zonder-datum') + '-' + start.slug + '-' + index,
+    date, mode, startCity: start, destinationCity: finish ?? undefined,
+    cities: [start,...via,...(finish?[finish]:[])],
     route, returnRoute: null, km: route.km, bikeMinutes,
     startPoint: fromPair(route.coordinates[0]), endPoint: fromPair(route.coordinates.at(-1)),
     roundtrip: shape !== 'oneway', loop: actualLoop, routeType: actualLoop ? 'loop' : shape,
     distanceRoute: true, visits: [], timeline: [],
     ...(hasTimes && { departure, finish: departure + bikeMinutes }),
-    score, scoreNotes: scenicEvidence(route).notes,
+    score, scoreNotes: mode==='cycle' ? scenicEvidence(route).notes : [],
   };
 }
 
@@ -248,15 +249,25 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   signal ??= options.signal;
   const start = cityFor(cities, options.city);
   const finish = options.finish ? cityFor(cities, options.finish) : null;
+  const mode = options.mode ?? 'cycle';
+  if(!Object.hasOwn(mobilityModes,mode)) throw new RangeError('Kies fietsen, wielrennen of wandelen.');
+  const mobility=mobilityFor(mode);
+  const routeWithMode = (points, params) => fetchRoute(points,{...params,mode});
+  const viaValues=options.via ?? [];
+  if(!Array.isArray(viaValues)||viaValues.length>2) throw new RangeError('Kies maximaal twee tussensteden.');
+  const via=viaValues.map(item=>cityFor(cities,item));
+  if(via.some(city=>!city)) throw new RangeError('Kies geldige tussensteden.');
   if (!start) throw new RangeError('Kies een vertrekstad.');
   if (options.finish && (!finish || finish.slug === start.slug)) throw new RangeError('Kies een andere aankomststad dan je vertrekstad.');
+  if(new Set([start,...via,...(finish?[finish]:[])].map(city=>city.slug)).size !== 1+via.length+Number(Boolean(finish)))
+    throw new RangeError('Kies verschillende steden voor begin, tussenstops en einde.');
   const min = options.minKm == null || options.minKm === '' ? 0 : Number(options.minKm);
-  const max = options.maxKm == null || options.maxKm === '' ? 65 : Number(options.maxKm);
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < minimumItineraryMaxKm || min > max || max > distanceRouteLimits.max)
-    throw new RangeError('Kies een afstand tussen 0 en ' + distanceRouteLimits.max + ' km, met minstens 2 km als maximum.');
+  const max = options.maxKm == null || options.maxKm === '' ? (mode==='walk'?mobility.defaultMax:65) : Number(options.maxKm);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < minimumItineraryMaxKm || min > max || max > mobility.max)
+    throw new RangeError('Kies een afstand tussen 0 en ' + mobility.max + ' km, met minstens 2 km als maximum.');
   const shape = shapeFor(options.loop ?? (options.roundtrip ? 'roundtrip' : 'oneway'));
-  const date = options.date || calendarDay();
-  if (!validDay(date)) throw new RangeError('Kies een geldige datum.');
+  const date = options.date || '';
+  if (date && !validDay(date)) throw new RangeError('Kies een geldige datum.');
   const limit = Number.isInteger(options.limit) ? Math.max(1, Math.min(distanceRouteLimits.results, options.limit)) : distanceRouteLimits.results;
   const attempts = Number.isInteger(options.attempts) ? Math.max(1, Math.min(distanceRouteLimits.attempts, options.attempts)) : distanceRouteLimits.attempts;
   const target = Math.max(2, min + (max - min) * .58);
@@ -270,7 +281,7 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   const fetchSection = (points, options) => {
     if (sectionRequests >= maxLongRequests) throw new RangeError('De zoeklimiet van de fietsrouter is bereikt.');
     sectionRequests++;
-    return fetchRoute(points,options);
+    return routeWithMode(points,options);
   };
 
   // Long searches consume several requests per candidate. Keep the same
@@ -285,16 +296,19 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
     const variant = n >= 3 ? (n % 2 ? .86 : 1.15) : 1;
     const freeHeading = long ? longBearings[n] : bearings[n];
     const aim = Math.max(1.4, target * variant * scale);
-    const points = finish ? destinationCandidate(start, finish, shape, heading, aim, n) :
+    const base = finish ? destinationCandidate(start, finish, shape, heading, aim, n) :
       long && shape === 'oneway' ? longOneWayCandidate(start,cities,freeHeading,aim,n)
         : freeCandidate(start,cities,shape,freeHeading,aim,n % 3 !== 2);
+    const points = via.length && n===0 && (finish||shape==='loop'&&via.length===2)
+      ? [start,...via,finish??start,...(finish&&shape!=='oneway'?[start]:[])]
+      : via.length ? [start,...via,...base.slice(1).filter(point=>!via.some(city=>approxKm(city,point)<.08))] : base;
     const fingerprint = candidateKey(points);
     if (!plausible(points) || candidates.has(fingerprint)) continue;
     candidates.add(fingerprint);
     checkedRoutes++;
     let route;
     try {
-      route = long ? await routeSections(points,cities,fetchSection,routingSignal) : await fetchRoute(points, { signal: routingSignal });
+      route = long ? await routeSections(points,cities,fetchSection,routingSignal) : await routeWithMode(points, { signal: routingSignal });
     } catch {
       signal?.throwIfAborted();
       failedRoutes++;
@@ -314,12 +328,12 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
       scale = Math.max(.60, Math.min(1.65, (scale + estimate) / 2));
     }
     if (within) {
-      const actualLoop = shape === 'loop' && circuitShape(route, points[2]);
+      const actualLoop = shape === 'loop' && circuitShape(route, points.at(-2));
       const key = routeKey(route);
       if (!tracks.has(key) && (shape !== 'loop' || actualLoop)) {
         tracks.add(key);
-        const score = 100 - 45 * Math.abs(route.km - target) / max + scenicEvidence(route).score;
-        const trip = asTrip(route, start, finish, date, shape, score, n, actualLoop, options.departure);
+        const score = 100 - 45 * Math.abs(route.km - target) / max + (mode==='cycle' ? scenicEvidence(route).score : 0);
+        const trip = asTrip(route, start, finish, via, date, shape, score, n, actualLoop, options.departure, mode);
         const nearby = exteriorAlong(route, cities);
         const proposal = long ? undefined : landmarkWaypoints(route,points,nearby);
         anchors.set(trip.id, {points, nearby, proposal});
@@ -344,14 +358,14 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
         refinements++; checkedRoutes++;
         const refinementSignal = AbortSignal.any([enrichment, AbortSignal.timeout(7_500), ...(signal ? [signal] : [])]);
         try {
-          const routed = await fetchRoute(proposal.points, { signal: refinementSignal });
+          const routed = await routeWithMode(proposal.points, { signal: refinementSignal });
           if (!refinementSignal.aborted && followsAnchors(routed, proposal.points) &&
-              (shape !== 'loop' || circuitShape(routed, points[2])) &&
+              (shape !== 'loop' || circuitShape(routed, points.at(-2))) &&
               (!tracks.has(routeKey(routed)) || routeKey(routed) === routeKey(trip.route))) {
             const observed = exteriorAlong(routed,cities);
             if (landmarkRouteFits(trip.route,routed,min,max,nearby,observed,proposal.selected)) {
               tracks.delete(routeKey(trip.route)); tracks.add(routeKey(routed));
-              trips[index] = { ...asTrip(routed,start,finish,date,shape,trip.score,index,trip.loop,options.departure), id:trip.id };
+              trips[index] = { ...asTrip(routed,start,finish,via,date,shape,trip.score,index,trip.loop,options.departure,mode), id:trip.id };
               nearby = observed;
             }
           }
@@ -364,10 +378,10 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   }
   signal?.throwIfAborted();
   const notes = trips.length ? [] : [
-    budget.aborted ? 'De fietsrouter was niet op tijd klaar. Kies een ruimer bereik of een korter traject en probeer opnieuw.'
-      : failedRoutes && failedRoutes === checkedRoutes ? 'De fietsrouter kon de routes niet berekenen. Probeer opnieuw.'
+    budget.aborted ? 'De routeplanner was niet op tijd klaar. Kies een ruimer bereik of een korter traject en probeer opnieuw.'
+      : failedRoutes && failedRoutes === checkedRoutes ? 'De routeplanner kon de routes niet berekenen. Probeer opnieuw.'
       : shape === 'loop' ? 'Geen lus gevonden binnen deze afstand. Maak het afstandsbereik ruimer of kies heen en terug.'
-      : 'Geen fietsroute gevonden binnen deze afstand. Maak het afstandsbereik ruimer.',
+      : 'Geen '+mobility.routeLabel.toLowerCase()+' gevonden binnen deze afstand. Maak het afstandsbereik ruimer.',
   ];
   return { trips, notes, countCandidates: candidates.size, checkedRoutes, failedRoutes, ...(budget.aborted && { limited: true }) };
 }

@@ -95,7 +95,7 @@ test('network failure never invents geometry; abort prevents later requests', as
   assert.equal(unavailable.checkedRoutes,4);
   assert.equal(unavailable.failedRoutes,4);
   assert.deepEqual(unavailable.trips,[]);
-  assert.match(unavailable.notes[0],/fietsrouter/);
+  assert.match(unavailable.notes[0],/routeplanner/);
   const controller=new AbortController();
   let count=0;
   await assert.rejects(generateDistanceRoutes(cities,opts,{signal:controller.signal,fetchRoute:async(p)=>{

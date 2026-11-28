@@ -17,7 +17,7 @@ await withPlanner(4219,async(browser,origin)=>{
       }]}});
     });
     await gotoPlanner(page,origin,'/');
-    assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Plan je fietsdag');
+    assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Plan je route');
     const headingTypeface=await page.locator('h1').evaluate(async heading=>{
       const family='Barlow Semi Condensed';
       const faces=await document.fonts.load('700 1rem "'+family+'"',heading.textContent);
@@ -61,11 +61,13 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.equal(await page.evaluate(()=>localStorage.length),0);
     addressAvailable=false;
     await build(page);
-    await selected(page).getByText(/Hieronder staat alleen je fietsrit/).waitFor();
+    await selected(page).getByText(/Hieronder staat alleen je route/).waitFor();
     await page.getByRole('button',{name:'Gebruik mijn locatie'}).click();
     await page.getByText('Locatie klaar voor deze rit.').waitFor();
     assert.equal(await page.locator('#itinerary-address-note').isVisible(),false);
     const before=addresses.length;
+    assert.ok(!await page.locator('#itinerary-departure').isVisible());
+    await page.locator(loc.date).fill('2026-11-28');
     assert.ok(await page.locator('#itinerary-departure').isVisible());
     await build(page);
     await selected(page).waitFor({timeout:45000});

@@ -1,3 +1,4 @@
+import { mobilityFor } from './planner-mobility.js';
 import { ravelNoticeSource } from './ravel-source.js';
 import { regions } from './planner-regions.js';
 import { dateValue, localToday } from './sources.js';
@@ -54,7 +55,8 @@ function xml(value) {
 export function createRouteGpx(trip) {
   const legs = legsFor(trip);
   if (!routeParts(trip.route).length || trip.returnRoute && !routeParts(trip.returnRoute).length) return null;
-  const name = (trip.cities ?? []).map((c) => c.name).filter(Boolean).join(' → ') || 'Fietsroute';
+  const mobility=mobilityFor(trip.mode);
+  const name = (trip.cities ?? []).map((c) => c.name).filter(Boolean).join(' → ') || mobility.routeLabel;
   const optional = trip.visits ?? [];
   const asId = (id) => String(id).replace(/^https?:\/\/www\.wikidata\.org\/(?:wiki|entity)\//i, '');
   const highlights = (trip.landmarks ?? []).filter(place => !optional.some(visit => visit.id && asId(visit.id) === asId(place.id)));
@@ -70,9 +72,9 @@ export function createRouteGpx(trip) {
     return `<trkpt lat="${lat.toFixed(7)}" lon="${lon.toFixed(7)}">${validElevation(elevation) ? `<ele>${elevation}</ele>` : ''}</trkpt>`;
   }).join('\n') + '\n</trkseg>');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Alle Steden">
-<metadata><name>${xml(name)}</name><desc>Routering: BRouter Trekking; kaartgegevens: OpenStreetMap-bijdragers.</desc><link href="${osmUrl}"><text>OpenStreetMap-bijdragers</text></link></metadata>
+<metadata><name>${xml(name)}</name><desc>Routering: BRouter ${xml(mobility.profileLabel)}; kaartgegevens: OpenStreetMap-bijdragers.</desc><link href="${osmUrl}"><text>OpenStreetMap-bijdragers</text></link></metadata>
 ${waypoints.join('\n')}
-<trk><name>${xml(name)}</name><type>cycling</type>\n${segments.join('\n')}\n</trk>\n</gpx>\n`;
+<trk><name>${xml(name)}</name><type>${mobility.gpxType}</type>\n${segments.join('\n')}\n</trk>\n</gpx>\n`;
 }
 
 export function surfaceBreakdown(trip) {
@@ -339,7 +341,7 @@ function routeMarkers(trip, outbound, editable = false) {
 }
 
 let stopPopoverSequence=0;
-function createMap(doc, outbound, inbound, markers, label, edited, compact = false, onStopToggle) {
+function createMap(doc, outbound, inbound, markers, label, edited, compact = false, onStopToggle, routeLabel='Fietsroute') {
   const win = doc.defaultView;
   const figure = node(doc, 'figure', 'route-map');
   const viewport = node(doc, 'div', 'route-map-viewport');
@@ -492,7 +494,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       if (key.childNodes.length) key.append(' ');
       key.append(item);
     };
-    addLineKey(inbound.length ? 'Heen' : 'Fietsroute');
+    addLineKey(inbound.length ? 'Heen' : routeLabel);
     if (inbound.length) addLineKey('Terug', true);
     caption.replaceChildren(key);
     if (next.some(({type})=>type==='visit')) caption.append(node(doc,'p','',
@@ -832,7 +834,8 @@ export function renderRouteView(trip, { document: doc = globalThis.document, rou
   if (!outbound.length || !doc?.defaultView) return null;
   const view = node(doc, 'section', 'route-view');
   const header = node(doc, 'header', 'route-view-header');
-  header.append(node(doc, 'h4', '', 'Fietsroute'));
+  const mobility=mobilityFor(trip.mode);
+  header.append(node(doc, 'h4', '', mobility.routeLabel));
   let gpx = createRouteGpx(trip), currentTrip = trip;
   if (gpx) {
     const download = node(doc, 'a', 'route-view-gpx', 'Download GPX');
@@ -848,14 +851,14 @@ export function renderRouteView(trip, { document: doc = globalThis.document, rou
     });
     const slug = (trip.cities ?? []).map(({ name }) => name).join('-').toLowerCase().normalize('NFKD')
       .replace(/[^a-z0-9\s-]/g, '').trim().replace(/[\s-]+/g, '-').slice(0, 96);
-    download.download = (slug || 'alle-steden-fietsroute') + '.gpx';
+    download.download = (slug || 'alle-steden-'+mobility.routeLabel.toLowerCase()) + '.gpx';
     header.append(download);
   }
-  const label = 'Fietsroute ' + (trip.cities ?? []).map(({name}) => name).join(' naar ') + (inbound.length ? ' en terug' : '');
+  const label = mobility.routeLabel+' ' + (trip.cities ?? []).map(({name}) => name).join(' naar ') + (inbound.length ? ' en terug' : '');
   const charts = node(doc, 'div', 'route-insights');
   charts.append(renderSurface(doc, trip), renderElevation(doc, elevationProfile(trip)));
   const map = createMap(doc, outbound, inbound, routeMarkers(trip, outbound,Boolean(onStopToggle)), label,
-    trip.edited === true || trip.exactStops === true || trip.distanceDriven === true, trip.distanceDriven === true, onStopToggle);
+    trip.edited === true || trip.exactStops === true || trip.distanceDriven === true, trip.distanceDriven === true, onStopToggle,mobility.routeLabel);
   view.updateRouteViewMarkers=(next)=>{
     if (next?.route!==trip.route || next.returnRoute!==trip.returnRoute) return false;
     if (next.visits!==currentTrip.visits) gpx=createRouteGpx(next);
