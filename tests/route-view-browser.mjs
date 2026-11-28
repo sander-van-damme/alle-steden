@@ -33,6 +33,7 @@ const first = place(route.coordinates[0]), last = place(route.coordinates.at(-1)
 const midway = place(route.coordinates[Math.floor(route.coordinates.length / 2)]);
 const trip = {route,returnRoute:reverse,cities,date:'2026-12-05',edited:true,startCity:first,
   visits:[{id:'first',name:'Echte stop',...last}],
+  landmarks:[{name:'Herkenningspunt bij het vertrek',...first}],
   pois:{items:[{id:'first',name:'Echte stop als suggestie',...last},{name:'Eventuele stop',...midway}]}};
 const main = document.querySelector('main');
 let map = renderRouteView(trip);
@@ -330,6 +331,16 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
       if (el.getAttribute('transform')) resolve();
       else new MutationObserver((_, ob) => { ob.disconnect(); resolve(); }).observe(el, { attributes:true });
     }));
+    const separation = await map.evaluate(el=>{
+      const pos=pin=>[...pin.getAttribute('transform').matchAll(/-?\d+(?:\.\d+)?/g)].map(x=>Number(x[0]));
+      const start=pos(el.querySelector('[data-route-marker="S"]'));
+      const star=el.querySelector('[data-route-marker="★"]'), shifted=pos(star);
+      const guide=star.querySelector('.route-pin-leader');
+      return {gap:Math.hypot(start[0]-shifted[0],start[1]-shifted[1]), visible:!guide.hasAttribute('hidden'),
+        error:Math.hypot(start[0]-shifted[0]-Number(guide.getAttribute('x2')),start[1]-shifted[1]-Number(guide.getAttribute('y2')))};
+    });
+    assert.ok(separation.visible && separation.gap>=27 && separation.error<.2,
+      'an exterior landmark at the start does not cover the start marker and stays tied to its real coordinate');
     assert.match(await page.locator('.route-map-credit').getAttribute('href'), /openstreetmap.org\/copyright/);
     assert.equal(await map.locator('path.route-map-line-0').count(), 1);
     assert.equal(await map.locator('path.route-map-line-1').count(), 1);
@@ -426,7 +437,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     }, gpx);
     const counts = await page.evaluate(() => [window.loadedRoute.coordinates.length,window.loadedRoute.elevationM.filter(Number.isFinite).length]);
     assert.deepEqual(parsed, {namespace:'http://www.topografix.com/GPX/1/1', points:2*counts[0], height:2*counts[1],
-      segments:2, waypoints:['Echte stop']});
+      segments:2, waypoints:['Herkenningspunt bij het vertrek','Echte stop']});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (output) await page.screenshot({path:output + '/route-view-' + label + '.png',fullPage:true});
     await page.evaluate(() => window.updateRoute());

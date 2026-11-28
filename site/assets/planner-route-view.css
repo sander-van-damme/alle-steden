@@ -26,6 +26,8 @@
 .route-map-return-edge, .route-map-line-1 { stroke-dasharray: 8 11; }
 .route-map-return-edge { stroke: #fff; stroke-width: 6.5; }
 .route-map-line-1 { stroke: var(--route-map-return); stroke-width: 4; }
+.route-pin-leader { stroke: var(--route-pine); stroke-width: 1.5; pointer-events: none; }
+.route-pin-leader[hidden] { display: none; }
 .route-pin circle { fill: var(--route-pine); stroke: #fff; stroke-width: 2.5; }
 .route-pin-poi circle { fill: #714820; }
 .route-pin-landmark circle { fill: #754026; }

@@ -446,6 +446,8 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
         'data-route-stop-key':marker.key,'data-route-stop-state':marker.planned?'planned':'suggested'}:{'aria-hidden':'true'})});
     const style=marker.planned?svg(doc,'rect',{x:-10,y:-10,width:20,height:20,rx:3,class:'route-pin-stop-body'}):
       svg(doc,'circle',{r:marker.type==='city'?12:10,...(marker.key?{class:'route-pin-stop-body'}:{})});
+    const leader=svg(doc,'line',{class:'route-pin-leader',x1:0,y1:0,x2:0,y2:0,hidden:'','aria-hidden':'true'});
+    mark.append(leader);
     if(marker.key)mark.append(svg(doc,'circle',{r:22,class:'route-pin-target','aria-hidden':'true'}));
     mark.append(style,svg(doc,'text',{'text-anchor':'middle',y:4,'aria-hidden':'true'},marker.icon));
     overlay.append(mark);
@@ -463,7 +465,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     const item=node(doc,'li',`route-map-stop-${marker.type}`);
     item.append(markerButton);
     markerList.append(item);
-    return {node:mark,marker,button:markerButton,projected:project(marker.point)};
+    return {node:mark,marker,leader,button:markerButton,projected:project(marker.point)};
   }
 
   const zoomIn = button(doc, '+', () => adjustZoom(1), 'Inzoomen');
@@ -596,9 +598,29 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     const top = center[1] * scale - height / 2;
     overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
     drawing.setAttribute('transform', `translate(${origin[0] * scale - left} ${origin[1] * scale - top}) scale(${scale / drawingScale})`);
-    for (const entry of markerNodes) {
-      const [x, y] = entry.projected;
-      entry.node.setAttribute('transform', `translate(${(x * scale - left).toFixed(1)} ${(y * scale - top).toFixed(1)})`);
+    const positions=markerNodes.map(entry=>({entry, anchor:[entry.projected[0]*scale-left,entry.projected[1]*scale-top]}));
+    const cityPins=positions.filter(({entry})=>entry.marker.type==='city').map(({anchor})=>anchor);
+    const reserved=[...cityPins];
+    const close=(p,q,threshold)=>Math.hypot(p[0]-q[0],p[1]-q[1])<threshold;
+    // Keep the route endpoints where they are. Only move overlapping auxiliary
+    // symbols, with a leader to the original coordinate; geometry and GPX stay unchanged.
+    for(const {entry,anchor} of positions){
+      let at=anchor;
+      if(entry.marker.type!=='city' && anchor[0]>=0 && anchor[0]<=width && anchor[1]>=0 && anchor[1]<=height
+        && cityPins.some(city=>close(city,anchor,25))){
+        const fits=p=>p[0]>=12 && p[0]<=width-12 && p[1]>=12 && p[1]<=height-12;
+        const candidates=[29,38,48].flatMap(radius=>[0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4]
+          .map(angle=>[anchor[0]+radius*Math.cos(angle),anchor[1]+radius*Math.sin(angle)]))
+          .filter(p=>fits(p)&&!cityPins.some(city=>close(city,p,27)));
+        at=candidates.find(p=>!reserved.some(other=>close(other,p,23)))??candidates[0]??anchor;
+      }
+      if(entry.marker.type!=='city')reserved.push(at);
+      entry.leader.toggleAttribute('hidden',at===anchor);
+      if(at!==anchor){
+        entry.leader.setAttribute('x2',(anchor[0]-at[0]).toFixed(1));
+        entry.leader.setAttribute('y2',(anchor[1]-at[1]).toFixed(1));
+      }
+      entry.node.setAttribute('transform',`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`);
     }
     zoomIn.disabled = zoom >= 18; zoomOut.disabled = zoom <= 5;
     updateTiles(scale, left, top);
