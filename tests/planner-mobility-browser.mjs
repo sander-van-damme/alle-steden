@@ -37,6 +37,15 @@ await withPlanner(4192,async(browser,origin)=>{
     const trip=selected(page);
     await trip.locator('.route-view').waitFor({timeout:45_000});
     assert.equal(await trip.getAttribute('data-mode'),'walk');
+    const jump=page.getByRole('link',{name:'Bekijk je route'});
+    assert.ok((await jump.boundingBox()).height>=44);
+    assert.ok(await jump.evaluate(a=>a.nextElementSibling?.id==='itinerary-advanced'));
+    assert.equal(await page.locator(loc.status).innerText(),'Je route is klaar.');
+    if(device===phone)await jump.tap();
+    else await jump.press('Enter');
+    const target=page.getByRole('region',{name:'Je route',exact:true});
+    assert.ok(await target.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top<innerHeight/2));
+
     assert.equal(await trip.getAttribute('data-selected-date'),null);
     assert.match(await trip.locator('.itinerary-route-metrics').innerText(),/Wandelen.*wandelen/);
     assert.equal(await trip.locator('[data-itinerary-rail]').count(),0);
@@ -49,6 +58,7 @@ await withPlanner(4192,async(browser,origin)=>{
     assert.equal(walkVia.length,3);
     assert.ok(near(walkGpx.points[0],walkVia[0])&&near(walkGpx.points.at(-1),walkVia.at(-1)));
     await page.locator('.itinerary-mode').filter({hasText:'Wielrennen'}).locator('span').click();
+    assert.ok(!(await jump.isVisible()));
     assert.equal(await page.locator(loc.max).inputValue(),'100');
     assert.equal(await page.locator(loc.max).getAttribute('max'),'500');
     assert.equal(await page.locator('.itinerary-slider-breakpoint:visible').count(),2);

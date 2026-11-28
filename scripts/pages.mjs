@@ -172,6 +172,8 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
             <button type="submit" id="itinerary-build" class="button primary" disabled>Bereken route <span aria-hidden="true">→</span></button>
           </div>
           <p id="itinerary-form-error" class="planner-hint itinerary-form-error" role="status"></p>
+          <p id="planner-itinerary-status" class="planner-status" role="status"></p>
+          <a id="itinerary-show-result" href="#planner-itinerary-result" hidden>Bekijk je route <span aria-hidden="true">↓</span></a>
           <details class="itinerary-advanced" id="itinerary-advanced">
             <summary>Route verfijnen · tussensteden en stops</summary>
             <div class="itinerary-advanced-body">
@@ -207,8 +209,7 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
           </details>
           <noscript><p>De planner werkt met JavaScript. Je kunt wel de <a href="/steden/">stedenlijst</a> bekijken.</p></noscript>
         </form>
-        <p id="planner-itinerary-status" class="planner-status" role="status"></p>
-        <div id="planner-itinerary-result"></div>
+        <div id="planner-itinerary-result" role="region" aria-label="Je route" tabindex="-1" hidden></div>
       </section>
       ${featured}
       ${sourceSection(`<p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>, <a href="https://brouter.de/brouter-web/">BRouter</a>, <a href="https://www.wikidata.org/">Wikidata</a>, <a href="https://docs.irail.be/#stations">iRail</a>, <a href="https://opendata.bosa.be/index.nl.html">BeSt / FOD BOSA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>), <a href="https://www.chasseonweb.be/">ChasseOnWeb</a>, <a href="https://ravel.wallonie.be/">RAVeL</a> (SPW · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>),${boundaryCredit} <a href="${routeServicesSource.url}">Pin je punt · Toerisme Vlaanderen</a>. ${allSourcesLink}.</p>`)}

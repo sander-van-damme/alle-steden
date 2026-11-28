@@ -17,6 +17,13 @@ import { makeStopCandidates, pointAtKm, routeLegs, stopMinuteOptions } from './p
 const form = document.querySelector('#planner-itinerary-form');
 const status = document.querySelector('#planner-itinerary-status');
 const result = document.querySelector('#planner-itinerary-result');
+const showResult = document.querySelector('#itinerary-show-result');
+
+showResult.addEventListener('click', event => {
+  event.preventDefault();
+  result.focus();
+  result.scrollIntoView({block:'start'});
+});
 const nf = new Intl.NumberFormat('nl-BE', { maximumFractionDigits:1 });
 const fmt = value => nf.format(value);
 const dayName = new Intl.DateTimeFormat('nl-BE',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'});
@@ -55,7 +62,7 @@ function clearSelection() {
 }
 function reset(message='') {
   search?.controller.abort(); search=null;
-  clearSelection(); result.replaceChildren(); setStatus(message);
+  clearSelection(); result.replaceChildren(); result.hidden=true; showResult.hidden=true; setStatus(message);
 }
 function title(trip) {
   const from=trip.startCity?.name, end=trip.destinationCity?.name;
@@ -426,7 +433,8 @@ async function calculate(request) {
       model.choices=choices;result.append(choices);
     }
     result.append(model.routeSlot);
-    setStatus(''); renderSelected(model,0);
+    renderSelected(model,0);
+    result.hidden=false; showResult.hidden=false; setStatus('Je route is klaar.','success');
   }catch(error){
     if(search===model&&!model.controller.signal.aborted&&!abort(error))setStatus(error instanceof RangeError?error.message:
       'Route zoeken lukt nu niet. Probeer opnieuw.','error');

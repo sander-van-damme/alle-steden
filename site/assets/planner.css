@@ -163,6 +163,9 @@
   padding: .33rem .68rem;
   color: var(--muted);
 }
+.planner-status[data-state="success"] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; padding:0; border:0; }
+#itinerary-show-result:not([hidden]) { display:inline-flex; min-height:44px; align-items:center; gap:.4em; text-decoration:underline; text-underline-offset:.16em; font-weight:650; }
+#planner-itinerary-result { scroll-margin-top:1rem; }
 .planner-status:empty { margin: 0; padding: 0; border: 0; }
 .planner-status[data-state="error"], .planner-status[data-state="warning"] { border-color: var(--planner-focus); background: #f2e8de; color: #773529; }
 .planner-limits { color: var(--muted); font-size: 0.86rem; margin: 0.5rem 0 1rem; }
