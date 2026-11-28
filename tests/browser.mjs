@@ -268,6 +268,16 @@ try {
   assert.equal(await routePhone.locator('[data-live-events]').getByText(/Wandelen langs Maas en Lesse/u).count(), 0);
   assert.equal(await routePhone.evaluate(() => document.documentElement.scrollWidth), 390);
 
+  await routePhone.goto(base + '/steden/brussel/');
+  const brusselsWalks = routePhone.getByRole('region',{name:'Wandelroutes'});
+  const brusselsWalk = brusselsWalks.getByRole('link',{name:'Wandeling langs straatkunst in Brussel'});
+  assert.equal(await brusselsWalk.count(),1);
+  assert.match(await brusselsWalk.getAttribute('href'), /^https:\/\/www\.belgiantrain\.be\/nl\/.+\/walks\/brussel$/u);
+  assert.match(await brusselsWalks.innerText(), /7,7 km · station Brussel-Zuid → station Brussel-Centraal · gemakkelijk/u);
+  assert.equal(await routePhone.getByRole('region',{name:'Bronnen'}).getByRole('link',{name:'NMBS',exact:true}).count(),1);
+  assert.equal(await routePhone.locator('[data-live-events]').getByText(/Wandeling langs straatkunst in Brussel/u).count(),0);
+  assert.ok((await brusselsWalk.boundingBox()).height>=44);
+
   await routePhone.goto(base + '/steden/rochefort/');
   assert.equal(routeRequests,0);
   await routePhone.goto(base + '/steden/andenne/');

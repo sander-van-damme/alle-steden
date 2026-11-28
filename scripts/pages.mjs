@@ -318,7 +318,17 @@ function entryList(title, intro, kind, items, linkIds) {
 }
 
 const dinantStationWalk = 'https://www.belgiantrain.be/nl/travel-ideas/inspiration/discover-belgium/walks/anseremme';
+const brusselsStationWalk = 'https://www.belgiantrain.be/nl/travel-ideas/inspiration/discover-belgium/walks/brussel';
 const cityRouteLinks = {
+  brussel: {
+    heading: 'Wandelroutes',
+    rides: [
+      { name: 'Wandeling langs straatkunst in Brussel',
+        href: brusselsStationWalk,
+        details: '7,7 km · station Brussel-Zuid → station Brussel-Centraal · gemakkelijk',
+        source: { label: 'NMBS', url: brusselsStationWalk } },
+    ],
+  },
   dinant: {
     heading: 'Wandelroutes',
     rides: [
