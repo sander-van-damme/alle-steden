@@ -213,7 +213,7 @@ export function wikidataQuery(city) {
   // Some merged cities have unpopulated new municipality entities. Follow only
   // declared predecessor municipalities with a recent official end date, not
   // an arbitrary radius or a general geographical name match.
-  return `SELECT ?item ?name ?site ?sitelinks ?osmNode ?osmWay ?osmRelation ?point ?articleTitle ?street WHERE {
+  return `SELECT ?item ?name ?site ?sitelinks ?osmNode ?osmWay ?osmRelation ?point ?articleTitle ?street ?museum WHERE {
     { SELECT DISTINCT ?item ?sitelinks WHERE {
       VALUES ?type { wd:Q33506 wd:Q570116 wd:Q23413 wd:Q2977 wd:Q16970 wd:Q4989906 wd:Q9259 wd:Q2319498 wd:Q839954 wd:Q15243209 wd:Q22698 wd:Q167346 wd:Q207694 wd:Q217646 wd:Q1640824 wd:Q1802963 wd:Q12518 wd:Q2065736 wd:Q245117 wd:Q38720 wd:Q108325 wd:Q44613 wd:Q174782 }
       { ?item wdt:P131 wd:${city.qid} }
@@ -229,6 +229,7 @@ export function wikidataQuery(city) {
     OPTIONAL { ?item wdt:P10689 ?osmWay }
     OPTIONAL { ?item wdt:P402 ?osmRelation }
     OPTIONAL { ?item wdt:P625 ?point }
+    BIND(EXISTS { ?item wdt:P31 wd:Q33506 } AS ?museum)
     OPTIONAL { ?item wdt:P6375 ?street }
     OPTIONAL {
       ?article schema:about ?item; schema:isPartOf <https://${local[0]}.wikipedia.org/>; schema:name ?articleTitle.
@@ -271,6 +272,7 @@ const fromBindings = (doc, source) => bindings(doc).flatMap((row) => {
   const point = /^Point\((-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)$/i.exec(val(row, 'point') ?? '');
   return [{
     id, name, source,
+    ...(source === 'wikidata' && val(row, 'museum') === 'true' && { wikidataMuseum: true }),
     website: verifiedPlaceWebsite(source, id.split('/').at(-1), val(row, 'site')) ??
       id.replace(/^http:\/\/(www.wikidata.org|linked.toerismevlaanderen.be)\//, 'https://$1/'),
     address: source === 'wikidata' ? '' : [compact(val(row, 'street')), compact(val(row, 'postcode'))].filter(Boolean).join(' · '),
@@ -529,6 +531,7 @@ export function mergePlaces(items, limit = 24) {
       const { id: oldId, alternateSources = [] } = existing;
       // Keep the preferred display record but fill omissions for the same named place.
       if (!oldId) existing.id = item.id;
+      if (item.wikidataMuseum === true) existing.wikidataMuseum = true;
       if (item.id?.includes('wikidata.org/entity/')) existing.wikidata = item.id.split('/').at(-1);
       existing.osm = [...(existing.osm ?? []), ...(item.osm ?? [])];
       existing.recordReferences = [...(existing.recordReferences ?? []), ...(item.recordReferences ?? []),

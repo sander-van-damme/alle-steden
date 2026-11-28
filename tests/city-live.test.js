@@ -17,8 +17,10 @@ const apiResponse = (doc, code = 200) => Response.json(doc, { status: code });
 test('city HTML keeps existing content usable without JavaScript and exposes the linked city identity', () => {
   const page = cityPage({ ...city, places: [{ id: example, name: 'A < B' }], events: [{ name: 'De Markt', start: '2026-12-10' }] });
   assert.match(page, /data-qid="Q1296"/);
-  assert.match(page, /data-live-places/);
-  assert.match(page, /data-live-events/);
+  assert.match(page, /data-city-activities/);
+  assert.match(page, /data-activity-kind="sight"/);
+  assert.match(page, /data-activity-kind="event"/);
+  assert.doesNotMatch(page, /Bekijk op de kaart|Bekijk de kalender voor|class="back"/);
   assert.match(page, /data-item-id="http:\/\/www.wikidata.org\/entity\/Q999"/);
   assert.match(page, /A &lt; B/);
   assert.match(page, /<time datetime="2026-12-10">/);
@@ -30,9 +32,10 @@ test('Wikidata query uses the city identity rather than a name or point radius',
   const data = await getWikidata(city, { fetcher: (url) => {
     assert.equal(url.hostname, 'query.wikidata.org');
     assert.match(url.searchParams.get('query'), /wdt:P131 wd:Q1296/);
-    return apiResponse(sparql([binding('Een museum')]));
+    return apiResponse(sparql([{...binding('Een museum'),museum:{value:'true'}}]));
   } });
   assert.equal(data[0].website, 'https://www.wikidata.org/entity/Q999');
+  assert.equal(data[0].wikidataMuseum,true);
   await assert.rejects(getWikidata({ ...city, qid: 'Q1 } UNION {}' }), /Ongeldige Wikidata-code/);
 });
 

@@ -46,7 +46,7 @@ async function fixture(page, { upstreamFailure = false } = {}) {
       item: { value: 'http://www.wikidata.org/entity/Q11111111' },
       name: { value: 'Live proefmuseum' },
       site: { value: 'https://example.com/museum' },
-      osmWay: { value: '1234567' },
+      osmWay: { value: '1234567' }, museum: { value: 'true' },
     }] },
   }));
   await page.route('https://api.openstreetmap.org/api/0.6/ways.json?**', (route) => json(route, {
@@ -88,10 +88,9 @@ try {
   await desktop.getByRole('heading', { name: 'Volgend stadsevenement' }).waitFor();
   assert.equal(await desktop.getByText('Verlopen evenement').count(), 0);
   assert.equal(await desktop.locator('#places').getByRole('heading', { name: 'Gravensteen', exact: true }).count(), 1);
-  await desktop.getByText('In de lokale agenda vind je misschien meer evenementen.', { exact: false }).waitFor();
-  assert.equal(await desktop.locator('a[href$=".ttl"], a[href*="wikidata.org"], #stadsdata').count(), 0);
+  assert.equal(await desktop.locator('a[href$=".ttl"], .entry-list a[href*="wikidata.org"], #stadsdata').count(), 0);
   assert.equal(await desktop.getByRole('button', { name: /Turtle/ }).count(), 0);
-  assert.ok(await desktop.getByRole('link', { name: /Bekijk de kalender voor Gent/ }).isVisible());
+  assert.equal(await desktop.getByRole('link', { name: /Bekijk de kalender voor Gent|Bekijk op de kaart|Alle steden/ }).count(),0);
   assert.equal(await desktop.locator('a[href="#places"], a[href="#events"]').count(), 0);
   const credits = desktop.getByRole('region', { name: 'Bronnen' });
   assert.equal(await credits.getByRole('link', { name: 'Agentschap Onroerend Erfgoed' }).count(), 1);
@@ -103,6 +102,21 @@ try {
   await checkInlineCredits(desktop, 3);
   assert.equal(await desktop.locator('.entry-list .entry-source').count(), 0);
   assert.equal(await desktop.getByRole('link', { name: 'Live proefmuseum' }).getAttribute('href'), 'https://example.com/museum');
+  const switchType = value => desktop.locator('[data-activity-filter='+value+']').press('Enter');
+  await switchType('museum');
+  assert.ok(await desktop.getByRole('heading',{name:'Live proefmuseum'}).isVisible());
+  assert.equal(await desktop.getByRole('heading',{name:'Volgend stadsevenement'}).isVisible(),false);
+  assert.equal(await desktop.getByRole('heading',{name:'Gravensteen',exact:true}).isVisible(),false);
+  await switchType('event');
+  assert.ok(await desktop.getByRole('heading',{name:'Volgend stadsevenement'}).isVisible());
+  assert.equal(await desktop.getByRole('heading',{name:'Live proefmuseum'}).isVisible(),false);
+  assert.equal(await desktop.getByRole('region',{name:'Bronnen'}).getByRole('link',{name:'SimpleMaps'}).count(),1);
+  await switchType('sight');
+  assert.ok(await desktop.getByRole('heading',{name:'Gravensteen',exact:true}).isVisible());
+  assert.equal(await desktop.getByRole('heading',{name:'Live proefmuseum'}).isVisible(),false);
+  await switchType('all');
+  assert.ok(await desktop.getByRole('heading',{name:'Volgend stadsevenement'}).isVisible());
+
   const rdf = await desktop.request.get(base + '/data/gent.ttl');
   assert.equal(rdf.status(), 200);
   assert.match(rdf.headers()['content-type'], /text\/turtle/);
@@ -122,7 +136,7 @@ try {
   }
   await mobile.goto(base + city);
   assert.equal(await mobile.getByRole('heading', { level: 1 }).innerText(), 'Gent');
-  assert.ok((await mobile.getByRole('heading', { name: 'Bezienswaardigheden' }).boundingBox()).y < 435);
+  assert.ok((await mobile.getByRole('heading', { name: 'Te doen' }).boundingBox()).y < 435);
   const mobilePlace = mobile.getByRole('link', { name: 'Gravensteen', exact: true });
   assert.ok((await mobilePlace.boundingBox()).height >= 44);
   assert.ok((await desktop.getByRole('link', { name: 'Gravensteen', exact: true }).boundingBox()).height < 44);
@@ -131,14 +145,13 @@ try {
   assert.equal(gentRoute.searchParams.get('city'), 'gent');
   assert.equal(gentRoute.searchParams.get('route'), '1');
   await mobile.getByRole('heading', { name: 'Tweede bron' }).waitFor();
-  const retry = mobile.locator('[data-live-places] [data-retry]');
+  const retry = mobile.locator('[data-activity-retry]');
   await retry.waitFor();
-  assert.match(await mobile.locator('[data-live-places] [data-status]').innerText(), /Niet alle bronnen/);
+  assert.match(await mobile.locator('[data-activity-status]').innerText(), /Een deel van het aanbod/);
   assert.equal(await mobile.locator('#places').getByRole('heading', { name: 'Gravensteen', exact: true }).count(), 1);
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  const columns = await mobile.locator('.visit-grid').evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
-  assert.equal(columns, 1);
+  assert.equal(await mobile.locator('[data-activity-results]').count(),1);
+  assert.ok(await mobile.getByRole('img',{name:'Gent op de kaart van België'}).isVisible());
   assert.equal(await mobile.locator('a[href="#places"], a[href="#events"]').count(), 0);
   const mobileCredits = mobile.getByRole('region', { name: 'Bronnen' });
   assert.ok(await mobileCredits.getByRole('link', { name: 'Toerisme Vlaanderen' }).isVisible());
@@ -159,12 +172,12 @@ try {
     {item:{value:'http://www.wikidata.org/entity/Q1165167'},name:{value:'Joods Museum van België'}},
   ]}}));
   await desktop.goto(base + '/steden/brussel/');
-  const closedForWorks = desktop.locator('[data-live-places] li').filter({hasText:'Joods Museum van België'});
+  const closedForWorks = desktop.locator('[data-activity-results] li:not([data-activity-kind=event])').filter({hasText:'Joods Museum van België'});
   await closedForWorks.getByText(/gesloten voor renovatie/u).waitFor();
   assert.match(await closedForWorks.innerText(), /activiteiten op andere locaties/u);
   assert.equal(await closedForWorks.getByRole('link',{name:'Actuele informatie bij het museum'}).getAttribute('href'),
     'https://www.mjb-jmb.org/votre-visite/infos-pratiques/');
-  await desktop.getByText('Hier zijn geen extra evenementen gevonden.', { exact: false }).waitFor();
+  assert.equal(await desktop.getByText("Hier zijn geen extra evenementen gevonden.", { exact: false }).count(),0);
   assert.ok(await desktop.getByRole('heading', { name: 'Winterpret en kerstmarkt 2026' }).isVisible());
 
   await desktop.unroute('https://query.wikidata.org/sparql?**');
@@ -184,7 +197,7 @@ try {
     ],
   }));
   await desktop.goto(base + '/steden/libramont-chevigny/');
-  const movedMuseum = desktop.locator('[data-live-places] li').filter({has:desktop.getByRole('heading',{name:'Musée des Celtes',exact:true})});
+  const movedMuseum = desktop.locator('[data-activity-results] li:not([data-activity-kind=event])').filter({has:desktop.getByRole('heading',{name:'Musée des Celtes',exact:true})});
   await movedMuseum.locator('[data-visit-notice]').waitFor();
   assert.match(await movedMuseum.innerText(), /sluiting.*1 december 2026.*verhuizing/u);
   assert.equal(await movedMuseum.getByRole('link', {name:'Actuele informatie bij het museum'}).getAttribute('href'),
@@ -193,7 +206,7 @@ try {
   assert.equal(osmRequest.searchParams.get('ways'),'2345678');
   await desktop.getByText('Mo-Su 12:00-18:00', { exact:false }).waitFor();
   assert.equal(await movedMuseum.getByText('Openingsuren:',{exact:false}).count(),0);
-  assert.equal(await desktop.locator('[data-live-places] li').filter({hasText:'Totemus, des Celtes à aujourd’hui'}).locator('[data-visit-notice]').count(),0);
+  assert.equal(await desktop.locator('[data-activity-results] li:not([data-activity-kind=event])').filter({hasText:'Totemus, des Celtes à aujourd’hui'}).locator('[data-visit-notice]').count(),0);
 
   const artPhone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   pages.push(artPhone);
@@ -215,7 +228,7 @@ try {
     return json(route, { total_count: results.length, results });
   });
   await artPhone.goto(base + '/steden/namen/#bron-namurart-64');
-  const cordalPlaces = artPhone.locator('[data-live-places] li').filter({hasText:'Mini sculptures Cordal'});
+  const cordalPlaces = artPhone.locator('[data-activity-results] li:not([data-activity-kind=event])').filter({hasText:'Mini sculptures Cordal'});
   await cordalPlaces.first().waitFor();
   assert.equal(await cordalPlaces.count(),2);
   assert.notEqual(await cordalPlaces.nth(0).locator('h3 a').getAttribute('href'),
@@ -228,7 +241,7 @@ try {
   assert.match(await namurCredit.innerText(),/Ville de Namur.*CC BY 4\.0/su);
   assert.doesNotMatch(await cordalPlaces.nth(1).innerText(),/CC BY/u);
   assert.doesNotMatch(await cordalPlaces.nth(1).innerText(),/24\/7|Openingsuren|DO NOT DISPLAY/u);
-  assert.equal(await artPhone.locator('[data-live-events]').getByText('Mini sculptures Cordal',{exact:false}).count(),0);
+  assert.equal(await artPhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText('Mini sculptures Cordal',{exact:false}).count(),0);
   assert.equal(await artPhone.evaluate(() => document.documentElement.scrollWidth),390);
   assert.deepEqual(hit.sort(),['communesgemeente-belgium','namur-lartdanslaville']);
 
@@ -259,7 +272,7 @@ try {
   assert.match(await stationWalk.getAttribute('href'), /^https:\/\/www\.belgiantrain\.be\/nl\/.+\/walks\/anseremme$/u);
   assert.match(await walks.innerText(), /15 km · station Dinant → station Anseremme · moeilijk/u);
   assert.equal(await routePhone.getByRole('region', { name: 'Bronnen' }).getByRole('link', { name: 'NMBS', exact: true }).count(), 1);
-  assert.equal(await routePhone.locator('[data-live-events]').getByText(/Wandelen langs Maas en Lesse/u).count(), 0);
+  assert.equal(await routePhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText(/Wandelen langs Maas en Lesse/u).count(), 0);
   assert.equal(await routePhone.evaluate(() => document.documentElement.scrollWidth), 390);
 
   await routePhone.goto(base + '/steden/brussel/');
@@ -269,7 +282,7 @@ try {
   assert.match(await brusselsWalk.getAttribute('href'), /^https:\/\/www\.belgiantrain\.be\/nl\/.+\/walks\/brussel$/u);
   assert.match(await brusselsWalks.innerText(), /7,7 km · station Brussel-Zuid → station Brussel-Centraal · gemakkelijk/u);
   assert.equal(await routePhone.getByRole('region',{name:'Bronnen'}).getByRole('link',{name:'NMBS',exact:true}).count(),1);
-  assert.equal(await routePhone.locator('[data-live-events]').getByText(/Wandeling langs straatkunst in Brussel/u).count(),0);
+  assert.equal(await routePhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText(/Wandeling langs straatkunst in Brussel/u).count(),0);
   assert.ok((await brusselsWalk.boundingBox()).height>=44);
 
   await routePhone.goto(base + '/steden/rochefort/');
@@ -292,7 +305,7 @@ try {
   assert.match(await routesCredit.innerText(),/GAL Meuse@Campagnes.*CC BY 4\.0/su);
   assert.match(await outdoor.innerText(),/Een deel van de routes ontbreekt/);
   assert.doesNotMatch(await outdoor.innerText(),/24\/7|Openingsuren|DO NOT DISPLAY/u);
-  assert.equal(await routePhone.locator('[data-live-events]').getByText('Histoires Agricoles - Bonneville',{exact:false}).count(),0);
+  assert.equal(await routePhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText('Histoires Agricoles - Bonneville',{exact:false}).count(),0);
   assert.equal(await routePhone.evaluate(()=>document.documentElement.scrollWidth),390);
   assert.equal(routeRequests,2);
 
@@ -304,7 +317,7 @@ try {
     ],
   }));
   await routePhone.goto(base + '/steden/verviers/');
-  const seroule = routePhone.locator('[data-live-places] li').filter({hasText:'Parc de Séroule'});
+  const seroule = routePhone.locator('[data-activity-results] li:not([data-activity-kind=event])').filter({hasText:'Parc de Séroule'});
   await seroule.waitFor();
   assert.match(await seroule.innerText(), /actuele toegang en openingsuren niet bevestigd/);
   const verCredit = routePhone.getByRole('region', { name: 'Bronnen' }).getByRole('listitem')
@@ -328,17 +341,17 @@ try {
   await routePhone.route('https://opendata.brussels.be/api/**',route=>json(route,{results:[],records:[]}));
   assert.equal(historiaRequests,0);
   await routePhone.goto(base+'/steden/brussel/');
-  const historyHouse=routePhone.locator('[data-live-places] li')
+  const historyHouse=routePhone.locator('[data-activity-results] li:not([data-activity-kind=event])')
     .filter({has:routePhone.getByRole('heading',{name:'Huis van de Europese geschiedenis',exact:true})});
   await historyHouse.locator('[data-hours]').waitFor();
   assert.equal(await historyHouse.count(),1);
   assert.match(await historyHouse.innerText(),/in juli en augustus 10:00–18:00[\s\S]*Laatste toegang om 17:30.*24, 25, 31 december/u);
   assert.equal(await historyHouse.getByRole('link',{name:'Huis van de Europese geschiedenis',exact:true}).getAttribute('href'),'https://historia.europa.eu/nl/bezoek');
-  assert.equal(await routePhone.locator('[data-live-events]').getByText('Huis van de Europese geschiedenis',{exact:true}).count(),0);
+  assert.equal(await routePhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText('Huis van de Europese geschiedenis',{exact:true}).count(),0);
   historiaStatus=502;
   await routePhone.reload();
   await historyHouse.waitFor();
-  await routePhone.waitForFunction(()=>document.querySelector('[data-live-places] [data-status]')?.textContent.includes('Niet alle bronnen'));
+  await routePhone.waitForFunction(()=>document.querySelector('[data-activity-status]')?.textContent.includes('Een deel van het aanbod'));
   assert.equal(await historyHouse.locator('[data-hours]').count(),0);
   assert.equal(historiaRequests,2);
 
@@ -362,16 +375,16 @@ try {
   }]}));
   assert.equal(diestRequests,0);
   await routePhone.goto(base+'/steden/diest/');
-  const hofstadt=routePhone.locator('[data-live-places] li')
+  const hofstadt=routePhone.locator('[data-activity-results] li:not([data-activity-kind=event])')
     .filter({has:routePhone.getByRole('heading',{name:'Stadsmuseum De Hofstadt',exact:true})});
-  const desk=routePhone.locator('[data-live-places] li')
+  const desk=routePhone.locator('[data-activity-results] li:not([data-activity-kind=event])')
     .filter({has:routePhone.getByRole('heading',{name:'Infokantoor Visit Diest',exact:true})});
   await hofstadt.locator('[data-hours]').waitFor();
   assert.equal(await hofstadt.count(),1);
   assert.match(await hofstadt.innerText(),/13:00–18:00[\s\S]*paaszondag/u);
   assert.doesNotMatch(await hofstadt.innerText(),/incorrect claimed hours/u);
   assert.match(await desk.innerText(),/okt–mrt di–za buiten feestdagen: 10:00–12:00 en 13:00–17:00/u);
-  assert.equal(await routePhone.locator('[data-live-events]').getByText('Stadsmuseum De Hofstadt',{exact:true}).count(),0);
+  assert.equal(await routePhone.locator('[data-activity-results] li[data-activity-kind=event]').getByText('Stadsmuseum De Hofstadt',{exact:true}).count(),0);
   diestLimited=true;
   await routePhone.reload();
   await desk.waitFor();
@@ -385,7 +398,7 @@ try {
   assert.ok(await fallback.locator('#places').getByRole('heading', { name: 'Gravensteen', exact: true }).isVisible());
   await checkInlineCredits(fallback, 3);
   assert.equal(await fallback.evaluate(() => document.documentElement.scrollWidth), 390);
-  assert.ok(await fallback.getByText(/Je ziet hier een selectie van bezienswaardigheden/).isVisible());
+  assert.equal(await fallback.getByRole('button',{name:'Musea',exact:true}).isVisible(),false);
   await fallback.goto(base + '/steden/andenne/');
   assert.ok(await fallback.locator('[data-local-routes]').getByRole('link',{name:/Alle routes bij Andenne Tourisme/}).isVisible());
   // Public source and policy links stay understated and usable without client code.
@@ -421,8 +434,8 @@ try {
     const live = await browser.newPage();
     pages.push(live);
     await live.goto(base + city);
-    await live.locator('[data-live-places] [data-results] li').first().waitFor({ timeout: 20_000 });
-    await live.locator('[data-live-events] [data-results] li').first().waitFor({ timeout: 20_000 });
+    await live.locator('[data-activity-results] li[data-activity-origin=live]:not([data-activity-kind=event])').first().waitFor({ timeout: 20_000 });
+    await live.locator('[data-activity-results] li[data-activity-origin=live][data-activity-kind=event]').first().waitFor({ timeout: 20_000 });
     console.log('Chromium: Gent laadde echte bezoekplekken en actuele evenementen.');
   }
 } finally {

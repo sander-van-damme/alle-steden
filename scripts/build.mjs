@@ -283,6 +283,16 @@ const calendarCatalog = {
     }))),
 };
 
+// Editorial additions are optional; the city data remains usable without them.
+let editorial = {};
+try {
+  editorial = JSON.parse(await readFile(resolve(root, 'data/city-editorial.json'), 'utf8'));
+  if (!editorial || typeof editorial !== 'object' || Array.isArray(editorial))
+    throw new Error('De redactionele stadsgegevens moeten per stad zijn ingedeeld.');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
 const catalogCoverage = {
   totalCities: plannerCities.length,
   exteriorCities: plannerCities.filter(({ places }) => places.some(({ exterior }) => exterior)).length,
@@ -343,7 +353,7 @@ await Promise.all([
     title: 'Pagina niet gevonden · Alle Steden',
     main: '<main id="inhoud" class="wrap detail"><h1>Pagina niet gevonden</h1><p><a href="/steden/">Terug naar de stedenlijst</a></p></main>',
   }))),
-  ...cities.map((city) => writePage(`steden/${city.slug}`, cityPage(city, linkIds))),
+  ...cities.map((city) => writePage(`steden/${city.slug}`, cityPage(city, linkIds, Object.hasOwn(editorial, city.slug) ? editorial[city.slug] : undefined))),
 ]);
 
 console.log(`${cities.length} steden gebouwd in ${githubPages ? 'dist-pages' : 'dist'}/. ${catalogCoverage.exteriorCities} steden hebben een gedocumenteerde buitenstop.`);

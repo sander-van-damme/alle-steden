@@ -105,6 +105,7 @@ export function privacyPage(layout) {
         <li><strong>Rechtstreeks.</strong> Aanbieders van <a href="/over/">informatie over steden, de kalender en kaarten</a> zien bij een aanvraag je IP-adres en wat je opvraagt, zoals een stad, periode of kaartgedeelte.</li>
         <li><strong>Via deze site.</strong> Cloudflare haalt onder meer gegevens op bij Toerisme Vlaanderen, OpenAgenda, Visit Zuid-Limburg, FOSDEM, het Huis van de Europese geschiedenis en Visit Diest. Dat geldt ook voor de controle van ondersteunde links. De site neemt je IP-adres en cookies niet over uit je browserverzoek. Welke technische gegevens Cloudflare zelf meestuurt, is niet bevestigd.</li>
         <li><strong>Kalender sorteren op afstand.</strong> Je browser berekent in vogelvlucht de afstand tot elk stadscentrum. De kalender stuurt je locatie niet door en bewaart ze niet na het herladen.</li>
+        <li><strong>Stadsfoto’s.</strong> Staat er een foto van Wikimedia Commons op een stadspagina, dan vraagt je browser die rechtstreeks op bij Wikimedia. Wikimedia ontvangt je IP-adres en het opgevraagde beeld.</li>
         <li><strong>Via een link.</strong> Ga je naar een organisator of andere site, dan geldt daar het eigen privacybeleid.</li>
       </ul>
     </section>

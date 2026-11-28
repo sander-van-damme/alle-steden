@@ -8,10 +8,13 @@ import { mobilityIcon, mobilityModes } from '../site/assets/planner-mobility.js'
 import { routeServicesSource } from '../site/assets/route-services.js';
 import { sourceSection } from './source-section.mjs';
 import { calendarMain, calendarHead } from './calendar-template.mjs';
-import { cityDirectoryMap } from './city-directory-map.mjs';
+import { cityDirectoryMap, belgiumRegionPaths } from './city-directory-map.mjs';
+import { cityEditorial } from './city-editorial.mjs';
+import { belgiumMapPoint, belgiumMapSize } from '../site/assets/belgium-map.js';
+import { activityCategories } from '../site/assets/planner-activities.js';
 import { routeCityBoundaryCredit } from '../site/assets/route-city-passages.js';
 
-import { visitorUrl } from '../site/assets/sources.js';
+import { upcomingEvents, visitorUrl } from '../site/assets/sources.js';
 import { creditLinks, staticCityCredit } from '../site/assets/city-credits.js';
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -256,38 +259,67 @@ function entryProvenance(source) {
   return ` data-item-source-url="${escapeHtml(url)}"${label ? ` data-item-source-label="${escapeHtml(label)}"` : ''}`;
 }
 
-function cityCredits(items) {
-  const markup = creditLinks(items.map(({ source }) => staticCityCredit(source))).map(({ label, href, references, terms }, index, all) =>
-    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${references.map((credit) => ' · ' + escapeHtml(credit)).join('')}${terms
-      .map((term) => ` · <a href="${escapeHtml(term.href)}">${escapeHtml(term.label)}</a>`).join('')}${index < all.length - 1 ? ', ' : ''}</li>`).join('');
+function cityCredits(items, fixed = []) {
+  const markup = creditLinks([...fixed, ...items.map(({ source }) => staticCityCredit(source))])
+    .map(({ label, href, references, terms }, index, all) =>
+      `<li>${href ? `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : escapeHtml(label)}${references
+        .map((credit) => ' · ' + escapeHtml(credit)).join('')}${terms.map((term) =>
+          ` · <a href="${escapeHtml(term.href)}"${term.type === 'license' ? ' rel="license"' : ''}>${escapeHtml(term.label)}</a>`).join('')}${index < all.length - 1 ? ', ' : ''}</li>`).join('');
   return sourceSection(`<ul role="list" data-credit-items>${markup}</ul>`, {
-    attributes: ' data-city-credits' + (markup ? '' : ' hidden'),
+    attributes: ` data-city-credits data-fixed-credits="${escapeHtml(JSON.stringify(fixed))}"` + (markup ? '' : ' hidden'),
   });
 }
 
-function entryList(title, intro, kind, items, linkIds) {
-  const liveNotice = kind === 'places' ? 'bezienswaardigheden' : 'evenementen';
-  const cards = items.map(({ id, name, description, url, start, end, openingHours, exterior, source }) => {
-    const website = visitorUrl(url);
-    const hours = (Array.isArray(openingHours) ? openingHours : [openingHours]).filter(Boolean).join(' · ');
-    return `<li${id ? ` data-item-id="${escapeHtml(id)}"` : ''}${entryProvenance(source)}>
-      <h3>${website ? `<a href="${escapeHtml(website)}"${verifyAttributes(url, linkIds)}>${escapeHtml(name)}</a>` : escapeHtml(name)}</h3>
-      ${entryDate(start, end)}
-      ${exterior === true ? '<span class="entry-outdoors" data-exterior>Buiten te zien</span>' : ''}
-      ${hours ? `<p class="entry-meta"><strong>Openingsuren:</strong> ${escapeHtml(hours)}</p>` : ''}
-      ${description ? `<p class="entry-description">${escapeHtml(description)}</p>` : ''}
-    </li>`;
-  }).join('');
+function entryCard(item, type, linkIds) {
+  const { id, name, description, url, start, end, openingHours, exterior, source } = item;
+  const website = visitorUrl(url);
+  const hours = (Array.isArray(openingHours) ? openingHours : [openingHours]).filter(Boolean).join(' · ');
+  const kind = type === 'event' ? 'event' : activityCategories(item.activity, 'place').includes('museum') ? 'museum' : 'sight';
+  return `<li data-activity-origin="static" data-activity-kind="${kind}"${id ? ` data-item-id="${escapeHtml(id)}"` : ''}${entryProvenance(source)}>
+    <h3>${website ? `<a href="${escapeHtml(website)}"${verifyAttributes(url, linkIds)}>${escapeHtml(name)}</a>` : escapeHtml(name)}</h3>
+    ${type === 'event' ? '<span class="entry-kind">Evenement</span>' : kind === 'museum' ? '<span class="entry-kind">Museum</span>' : ''}
+    ${entryDate(start, end)}
+    ${exterior === true ? '<span class="entry-outdoors" data-exterior>Buiten te zien</span>' : ''}
+    ${hours ? `<p class="entry-meta"><strong>Openingsuren:</strong> ${escapeHtml(hours)}</p>` : ''}
+    ${description ? `<p class="entry-description">${escapeHtml(description)}</p>` : ''}
+  </li>`;
+}
 
-  return `<section id="${kind}" class="entries" aria-labelledby="${kind}-title" data-live-${kind}>
-    <div class="entries-heading"><h2 id="${kind}-title">${title}</h2>${intro ? `<p>${intro}</p>` : ''}</div>
-    <ul class="entry-list" data-static-results${!cards ? ' hidden' : ''}>${cards}</ul>
-    <ul class="entry-list" data-results></ul>
-    <p class="source-status" data-status role="status" aria-live="polite"></p>
-    <button type="button" class="button secondary retry" data-retry hidden>Opnieuw proberen</button>
-    <div class="official-links" data-official-links hidden></div>
-    <noscript><p class="source-status">Je ziet hier een selectie van ${liveNotice}.</p></noscript>
+const cityActivityModes = [['all', 'Alles'], ['museum', 'Musea'], ['sight', 'Bezienswaardigheden'], ['event', 'Evenementen']];
+function cityActivity(places, events, linkIds) {
+  const dated = upcomingEvents(events.filter(({ start }) => start));
+  const undated = events.filter(({ start }) => !start);
+  const activeEvents = [...dated, ...undated];
+  let cards = '';
+  for (let i = 0; i < Math.max(places.length, activeEvents.length); ++i) {
+    if (places[i]) cards += entryCard(places[i], 'place', linkIds);
+    if (activeEvents[i]) cards += entryCard(activeEvents[i], 'event', linkIds);
+  }
+  return `<section id="places" class="entries city-activity" aria-labelledby="city-activity-title" data-city-activities>
+    <div class="entries-heading"><h2 id="city-activity-title">Te doen</h2>
+      <div class="city-activity-filters" role="group" aria-label="Soort activiteit" data-activity-filters hidden>${cityActivityModes.map(([value, label]) =>
+        `<button type="button" data-activity-filter="${value}" aria-pressed="${value === 'all'}">${label}</button>`).join('')}</div>
+    </div>
+    <ul class="entry-list" data-activity-results>${cards}</ul>
+    <p class="source-status" data-activity-empty role="status" hidden></p>
+    <noscript>${cards ? '' : '<p>Er staan nog geen activiteiten in dit overzicht.</p>'}</noscript>
   </section>`;
+}
+
+const locatorCredit = {
+  label: 'SimpleMaps', href: 'https://simplemaps.com/gis/country/be',
+  license: 'https://creativecommons.org/licenses/by/4.0/', licenseLabel: 'CC BY 4.0',
+  credit: 'Gewestgrenzen, coördinaten afgerond',
+};
+
+function cityLocator(name, coordinates) {
+  const lon = Number(coordinates?.longitude), lat = Number(coordinates?.latitude);
+  if (!coordinates || !Number.isFinite(lon) || !Number.isFinite(lat)) return '';
+  const [x,y] = belgiumMapPoint(lon, lat);
+  const { width, height } = belgiumMapSize;
+  return `<svg class="city-locator" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(name)} op de kaart van België">
+    <g aria-hidden="true">${belgiumRegionPaths(escapeHtml, 'city-locator-region')}<circle class="city-locator-pin" cx="${x}" cy="${y}" r="17"/></g>
+  </svg>`;
 }
 
 const dinantStationWalk = 'https://www.belgiantrain.be/nl/travel-ideas/inspiration/discover-belgium/walks/anseremme';
@@ -377,43 +409,49 @@ function localRoutes(slug) {
   </section>`;
 }
 
-export function cityPage(city, linkIds) {
+export function cityPage(city, linkIds, editorialRecord) {
   const { name, names, slug, region, province, code, coordinates, cityUrl, description, places, events } = city;
   const aliases = names.filter((value) => value !== name);
-  const mapUrl = coordinates
-    ? `https://www.openstreetmap.org/?mlat=${coordinates.latitude}&mlon=${coordinates.longitude}#map=13/${coordinates.latitude}/${coordinates.longitude}`
-    : undefined;
+  const { summary, summarySourceUrl, image } = cityEditorial(editorialRecord);
+  const locator = cityLocator(name, coordinates);
+  const fixedCredits = [
+    ...(locator ? [locatorCredit] : []),
+    ...(summarySourceUrl ? [
+      new URL(summarySourceUrl).hostname.replace(/^www\./u, '') === 'wikidata.org'
+        ? { label: 'Wikidata', href: summarySourceUrl } : staticCityCredit(summarySourceUrl),
+    ] : []),
+    ...(image ? [{ label: 'Wikimedia Commons · foto: ' + image.author, href: image.sourceUrl, license: image.licenseUrl, licenseLabel: image.license }] : []),
+  ];
   const qid = new URL(cityUrl).pathname.split('/').at(-1);
 
   return layout({
     title: `${name} · Alle Steden`,
     active: 'city-detail',
-    script: '<script type="module" src="/assets/city-live.js"></script>' + visitsAssets,
+    script: '<link rel="stylesheet" href="/assets/city-detail.css"><script type="module" src="/assets/city-live.js"></script>' + visitsAssets,
     main: `<main id="inhoud" class="wrap detail" data-city="${escapeHtml(slug)}"
       data-name="${escapeHtml(name)}" data-region="${escapeHtml(region)}" data-qid="${escapeHtml(qid)}"
       data-code="${escapeHtml(code)}" data-aliases="${escapeHtml(JSON.stringify(aliases))}">
-      <a class="back" href="/steden/"><span aria-hidden="true">←</span> Alle steden</a>
       <header class="city-heading">
         <div class="city-intro">
-          <p class="location">${escapeHtml([region, province].filter(Boolean).join(' · '))}</p>
           <h1>${escapeHtml(name)}</h1>
           ${aliases.length ? `<p class="aliases">${escapeHtml(aliases.join(' · '))}</p>` : ''}
-          ${description ? `<p class="city-description">${escapeHtml(description)}</p>` : ''}
+          <p class="location">${escapeHtml([region, province].filter(Boolean).join(' · '))}</p>
+          ${summary || description ? `<p class="city-description">${escapeHtml(summary || description)}</p>` : ''}
+          <div class="city-links">
+            ${coordinates ? `<a class="button primary" href="/planner/?route=1&amp;city=${encodeURIComponent(slug)}">Route maken <span aria-hidden="true">→</span></a>` : ''}
+            <span data-visit-city="${escapeHtml(slug)}" data-visit-city-name="${escapeHtml(name)}"></span>
+          </div>
         </div>
-        ${mapUrl ? `<div class="city-links">
-          <a class="button primary" href="/planner/?route=1&amp;city=${encodeURIComponent(slug)}">Route maken <span aria-hidden="true">→</span></a>
-          <a class="city-map-link" href="${escapeHtml(mapUrl)}">Bekijk op de kaart ${arrow}</a>
-          <span data-visit-city="${escapeHtml(slug)}" data-visit-city-name="${escapeHtml(name)}"></span>
-        </div>` : ''}
+        ${locator}
       </header>
-      ${slug === 'andenne' ? '<nav class="city-nav" aria-label="Op deze pagina"><a href="#routes">Wandel- en fietsroutes</a></nav>' : ''}
-      <div class="visit-grid">
-        ${entryList('Bezienswaardigheden', 'Bij ‘Buiten te zien’ kun je de plek vanaf de openbare weg bekijken. Binnenbezoek is dan niet bevestigd.', 'places', places, linkIds)}
-        ${entryList('Evenementen', '', 'events', events, linkIds)}
-      </div>
+      ${image ? `<figure class="city-cover"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" decoding="async" referrerpolicy="no-referrer"></figure>` : ''}
+      ${cityActivity(places, events, linkIds)}
       ${localRoutes(slug)}
-      <p class="calendar-city-link"><a class="button secondary" href="/kalender/?stad=${encodeURIComponent(slug)}">Bekijk de kalender voor ${escapeHtml(name)} ${arrow}</a></p>
-      ${cityCredits([...places, ...events, ...(Object.hasOwn(cityRouteLinks, slug) ? cityRouteLinks[slug].rides : [])])}
+      <div class="city-activity-status" data-activity-status-wrap hidden>
+        <p class="source-status" data-activity-status role="status"></p>
+        <button type="button" class="button secondary retry" data-activity-retry>Opnieuw proberen</button>
+      </div>
+      ${cityCredits([...places, ...events.filter((item) => !item.start || upcomingEvents([item]).length), ...(Object.hasOwn(cityRouteLinks, slug) ? cityRouteLinks[slug].rides : [])], fixedCredits)}
     </main>`,
   });
 }

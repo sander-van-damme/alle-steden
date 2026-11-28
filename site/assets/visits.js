@@ -2,7 +2,7 @@ import { changeVisit, matchesPlace, parseVisits, visitIdentity, visitStorageKey 
 
 const overview = document.querySelector('#steden');
 const cityPage = document.querySelector('main[data-city]');
-const places = cityPage?.querySelector('[data-visit-places], [data-live-places]');
+const places = cityPage?.querySelector('[data-city-activities], [data-visit-places], [data-live-places]');
 const buttons = new WeakMap();
 const anchorPrefix = /^[\w.:-]{1,210}$/;
 const create = (tag, text) => {
@@ -83,7 +83,7 @@ function sync() {
     const name = host.dataset.visitCityName;
     if (slug && name) button(host, 'city', { slug,name }, slug);
   }
-  if (places) for (const card of places.querySelectorAll('.entry-list > li')) {
+  if (places) for (const card of places.querySelectorAll('.entry-list > li:not([data-activity-kind=event])')) {
     const place = currentPlace(card);
     if (place) button(card, 'place', place, place.id);
   }

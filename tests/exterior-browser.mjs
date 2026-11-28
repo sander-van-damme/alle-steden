@@ -7,7 +7,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4175,async(browser,origin)=>
     const device=i%2===0?desktop:phone;
     const page=await browser.newPage(device); const calls=await wirePage(page);
     await page.goto(origin+'/steden/'+slug+'/'); assert.equal(await page.locator('h1').innerText(),name);
-    const place=page.locator('#places [data-static-results] li').filter({hasText:landmark??/Buiten te zien/i}).first();
+    const place=page.locator('#places li[data-activity-origin=static]:not([data-activity-kind=event])').filter({hasText:landmark??/Buiten te zien/i}).first();
     await place.waitFor(); assert.match(await place.innerText(),/Buiten te zien/i);
     await cityEntry(page,origin,slug); assert.equal(calls.routes.length,0);
     assert.deepEqual(calls.errors,[]); await page.close();

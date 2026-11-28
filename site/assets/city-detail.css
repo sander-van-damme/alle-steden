@@ -1,0 +1,57 @@
+.detail .city-heading {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.3rem, clamp(6rem, 22vw, 12rem));
+  align-items: start;
+  gap: .7rem clamp(.65rem, 3vw, 2.5rem);
+  padding-block: .4rem clamp(.75rem, 2vw, 1.25rem);
+}
+.detail .city-heading .location { margin: .4rem 0 0; }
+.detail .city-heading .city-links { margin-top: .8rem; }
+.detail .city-heading .aliases { margin-top: .22rem; }
+.detail .city-links [data-visit-city]:empty { display: none; }
+.city-locator {
+  align-self: start;
+  display: block;
+  inline-size: 100%;
+  max-block-size: 9.5rem;
+  overflow: visible;
+}
+.city-locator-region { fill: var(--soft); stroke: var(--control-edge); stroke-width: 3; }
+.city-locator-pin { fill: var(--signal); stroke: var(--paper); stroke-width: 4; }
+.city-cover { margin: .95rem 0 0; background: var(--soft); }
+.city-cover img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; }
+.city-activity { margin-block-start: clamp(1.05rem, 3vw, 1.8rem); }
+.city-activity .entries-heading { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.city-activity-filters { display: flex; flex-wrap: wrap; gap: .15rem .35rem; }
+.city-activity-filters[hidden] { display: none; }
+.city-activity-filters button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  padding: .4rem .35rem;
+  min-height: 44px;
+  cursor: pointer;
+  font: 650 .85rem/1.25 system-ui, sans-serif;
+  text-underline-offset: .25em;
+}
+.city-activity-filters button[aria-pressed="true"] { color: var(--signal); text-decoration: underline .14em; }
+.city-activity-filters button:hover { text-decoration: underline; }
+.city-activity .entry-list { max-width: 48rem; }
+.city-activity .entry-list li[hidden] { display: none; }
+.city-activity .entry-kind {
+  display: inline-block;
+  color: var(--muted);
+  font-size: .78rem;
+  margin-top: .19rem;
+}
+.city-activity-status:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; margin-top: 1rem; }
+.city-activity-status .source-status { margin: 0; }
+@media (max-width: 38rem) {
+  .detail .city-heading { grid-template-columns: minmax(0, 1fr) clamp(4.6rem, 23vw, 6rem); }
+  .city-cover img { aspect-ratio: 16 / 9; }
+}
+@media (forced-colors: active) {
+  .city-locator-region { fill: Canvas; stroke: CanvasText; }
+  .city-locator-pin { fill: Highlight; stroke: Canvas; }
+}
