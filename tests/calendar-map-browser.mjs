@@ -26,6 +26,18 @@ const fakeEvents = [
   event('5','verviers','Vervierse expo','2026-12-10','Tentoonstelling'),
   event('6','gent','Gent in januari','2027-01-02','Muziek'),
 ];
+const nearbyCities=[
+  {slug:'charleroi',name:'Charleroi',lat:50.416666666,lon:4.444166666},
+  {slug:'chatelet',name:'Châtelet',lat:50.403888888,lon:4.525277777},
+  {slug:'fleurus',name:'Fleurus',lat:50.483333333,lon:4.533333333},
+  {slug:'thuin',name:'Thuin',lat:50.3397445,lon:4.2870475},
+].map(city=>({...city,province:'Henegouwen',region:'Wallonië'}));
+const nearbyEvents=nearbyCities.map(({slug},i)=>event('near'+i,slug,'Concert in '+slug,'2026-12-10','Muziek'));
+const nationalView='0 0 540 435';
+const center = pin => pin.locator('circle').evaluate(el=>{
+  const {a,b,c,d,e,f}=el.getScreenCTM(), x=el.cx.baseVal.value, y=el.cy.baseVal.value;
+  return [a*x+c*y+e,b*x+d*y+f,el.r.baseVal.value*a];
+});
 const mapPins = (page) => page.locator('.calendar-map-pin:not([hidden])');
 const slugs = (page) => mapPins(page).evaluateAll(pins => pins.map(pin => pin.dataset.calendarMapCity).sort());
 try {
@@ -92,6 +104,41 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth), opts.viewport.width);
     assert.deepEqual(tileRequests, []);
     assert.deepEqual(errors, []);
+    await page.unroute(origin + '/calendar-data.json');
+    await page.route(origin + '/calendar-data.json', route => route.fulfill({json:{cities:nearbyCities,events:nearbyEvents}}));
+    await page.goto(origin + '/kalender/?maand=2026-12');
+    const national = page.locator('.calendar-map-svg');
+    const charleroi = page.locator('[data-calendar-map-city="charleroi"]'), chatelet = page.locator('[data-calendar-map-city="chatelet"]');
+    await charleroi.waitFor();
+    assert.equal(await national.getAttribute('viewBox'),nationalView);
+    const a0=await center(charleroi), b0=await center(chatelet);
+    assert.ok(Math.hypot(a0[0]-b0[0],a0[1]-b0[1])<5);
+    await page.goto(origin + '/kalender/?maand=2026-12&provincie=henegouwen');
+    await charleroi.waitFor();
+    const zoomed=await national.getAttribute('viewBox');
+    assert.notEqual(zoomed,nationalView);
+    await page.locator('[data-day="2026-12-10"]').click();
+    await page.locator('#calendar-category').selectOption('Muziek');
+    assert.equal(await national.getAttribute('viewBox'),zoomed);
+    assert.deepEqual(await slugs(page),['charleroi','chatelet','fleurus','thuin']);
+    await national.scrollIntoViewIfNeeded();
+    const a=await center(charleroi), b=await center(chatelet);
+    const gap=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    assert.ok(gap>12 && Math.abs(a[2]-a0[2])<.05);
+    if(opts.hasTouch) {
+      await page.touchscreen.tap(a[0]+(b[0]-a[0])*3.21/gap,a[1]+(b[1]-a[1])*3.21/gap);
+      assert.equal(new URL(page.url()).searchParams.get('stad'),'charleroi');
+    } else {
+      await charleroi.focus(); await page.keyboard.press('ArrowRight');
+      assert.ok(await chatelet.evaluate(el=>el===document.activeElement));
+      await page.keyboard.press('Enter');
+      assert.equal(new URL(page.url()).searchParams.get('stad'),'chatelet');
+    }
+    assert.equal(new URL(page.url()).searchParams.get('dag'),'2026-12-10');
+    assert.equal(await page.locator('#calendar-category').inputValue(),'Muziek');
+    assert.equal(await national.getAttribute('viewBox'),nationalView);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),opts.viewport.width);
+    assert.deepEqual(errors,[]);
     await page.close();
   }
 } finally {

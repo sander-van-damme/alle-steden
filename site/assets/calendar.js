@@ -196,7 +196,8 @@ async function start() {
     find('calendar-clear-day').hidden = !selectedDay;
     find('calendar-agenda-title').textContent = selectedDay ? labelDay(selectedDay) : 'Evenementen deze maand';
     const selection = selectedDay ? dayAgenda(perDay.get(selectedDay) ?? [], selectedDay) : shown;
-    renderMap(selection, scope.city);
+    const singleArea = chosen.length === 1 && /^(?:area|province):/u.test(chosen[0]);
+    renderMap(selection, scope.city, singleArea ? allowed : undefined);
     find('calendar-status').textContent = statusText(live.coverage, liveCalendarSpan(span, today), selection.length, pending, scope);
     const itemList = find('calendar-events');
     if (selection.length) {
