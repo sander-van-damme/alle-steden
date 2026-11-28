@@ -84,6 +84,7 @@ export function aboutPage(layout) {
         [link(brusselsWaterSource.label, brusselsWaterSource.url) + ' (' + link('CC0', brusselsWaterSource.license) + ')', 'Openbare drinkwaterpunten in de gemeente Stad Brussel. De planner houdt rekening met de ' + link('winterstop', brusselsWaterSource.season) + '.'],
         [link('Stadsplan van Aat', 'https://visitath.be/wp-content/uploads/2025/12/OTATH_plan-Ath_570x320mm_2025_WEB.pdf') + ' en ' + from('osm', 'OpenStreetMap-bijdragers'), 'Voor twee openbare toiletten in Aat. De kaart geeft geen actuele openingsuren of toegangsvoorwaarden.'],
         [link('RAVeL-meldingen · Service public de Wallonie', ravelNoticeSource.overview) + ' (' + link('CC BY 4.0', cc) + ')', 'Bij een gekozen Waalse fietsroute tonen we gepubliceerde werken of incidenten nabij het traject. Gemelde periodes en omleidingen kunnen veranderen.'],
+        [link('NMBS · Wandelingen van station tot station', 'https://www.belgiantrain.be/nl/travel-ideas/inspiration/discover-belgium/walks/anseremme'), 'Officiële wandeling van Dinant naar Anseremme. We linken door naar de aanbieder; we nemen geen routebestanden over.'],
         [link('GAL Meuse@Campagnes', andenneOutdoor.sourceHref) + ' en ' + link('Andenne Tourisme', andenneOutdoor.visitorHref), 'Voor de aparte wandel- en fietsroutes bij Andenne.'],
       ])}
       <p class="info-note">Een link naar een agenda betekent niet altijd dat we de agenda zelf importeren. De gebruiksvoorwaarden van de bron gelden voor verder hergebruik.</p>`);

@@ -35,7 +35,7 @@ function renderCredits(root) {
   let last;
   return (group, credits) => {
     groups.set(group, credits);
-    const staticCredits = [...root.querySelectorAll('[data-static-results] > li:not([hidden])')]
+    const staticCredits = [...root.querySelectorAll('[data-static-results] > li:not([hidden]), [data-city-route-links] > li[data-item-source-url]')]
       .map(({ dataset }) => staticCityCredit({ url: dataset.itemSourceUrl, label: dataset.itemSourceLabel }));
     const all = creditLinks([...staticCredits, ...[...groups.values()].flat()]);
     const signature = JSON.stringify(all);

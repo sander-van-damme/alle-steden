@@ -316,7 +316,17 @@ function entryList(title, intro, kind, items, linkIds) {
   </section>`;
 }
 
-const cityRideLinks = {
+const dinantStationWalk = 'https://www.belgiantrain.be/nl/travel-ideas/inspiration/discover-belgium/walks/anseremme';
+const cityRouteLinks = {
+  dinant: {
+    heading: 'Wandelroutes',
+    rides: [
+      { name: 'Wandelen langs Maas en Lesse',
+        href: dinantStationWalk,
+        details: '15 km · station Dinant → station Anseremme · moeilijk',
+        source: { label: 'NMBS', url: dinantStationWalk } },
+    ],
+  },
   brugge: {
     intro: 'Door werken bij de Patentestraat moet je richting Zeebrugge omrijden. Check de omleiding vóór vertrek.',
     rides: [
@@ -361,15 +371,15 @@ const cityRideLinks = {
 };
 
 function localRoutes(slug) {
-  if (Object.hasOwn(cityRideLinks, slug)) {
-    const { intro, rides } = cityRideLinks[slug];
-    const items = rides.map(({ name, href, details, service }) => `<li>
+  if (Object.hasOwn(cityRouteLinks, slug)) {
+    const { heading = 'Fietsroutes', intro, rides } = cityRouteLinks[slug];
+    const items = rides.map(({ name, href, details, service, source }) => `<li${entryProvenance(source)}>
       <h3><a href="${escapeHtml(href)}">${escapeHtml(name)} ${arrow}</a></h3>
       <p class="entry-meta">${escapeHtml(details)}${service ? ` · <a href="${escapeHtml(service.href)}">${escapeHtml(service.name)}</a>` : ''}</p>
     </li>`).join('');
     return `<section id="routes" class="entries calendar-city-link" aria-labelledby="routes-title">
-      <div class="entries-heading"><h2 id="routes-title">Fietsroutes</h2><p>${escapeHtml(intro)}</p></div>
-      <ul class="entry-list">${items}</ul>
+      <div class="entries-heading"><h2 id="routes-title">${escapeHtml(heading)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}</div>
+      <ul class="entry-list" data-city-route-links>${items}</ul>
     </section>`;
   }
   if (slug !== 'andenne') return '';
@@ -419,7 +429,7 @@ export function cityPage(city, linkIds) {
       </div>
       ${localRoutes(slug)}
       <p class="calendar-city-link"><a class="button secondary" href="/kalender/?stad=${encodeURIComponent(slug)}">Bekijk de kalender voor ${escapeHtml(name)} ${arrow}</a></p>
-      ${cityCredits([...places, ...events])}
+      ${cityCredits([...places, ...events, ...(Object.hasOwn(cityRouteLinks, slug) ? cityRouteLinks[slug].rides : [])])}
     </main>`,
   });
 }

@@ -249,6 +249,16 @@ try {
       description:'DO NOT DISPLAY',opening_hours:'24/7',
     }]});
   });
+  await routePhone.goto(base + '/steden/dinant/');
+  const walks = routePhone.getByRole('region', { name: 'Wandelroutes' });
+  const stationWalk = walks.getByRole('link', { name: 'Wandelen langs Maas en Lesse' });
+  assert.equal(await stationWalk.count(), 1);
+  assert.match(await stationWalk.getAttribute('href'), /^https:\/\/www\.belgiantrain\.be\/nl\/.+\/walks\/anseremme$/u);
+  assert.match(await walks.innerText(), /15 km · station Dinant → station Anseremme · moeilijk/u);
+  assert.equal(await routePhone.getByRole('region', { name: 'Bronnen' }).getByRole('link', { name: 'NMBS', exact: true }).count(), 1);
+  assert.equal(await routePhone.locator('[data-live-events]').getByText(/Wandelen langs Maas en Lesse/u).count(), 0);
+  assert.equal(await routePhone.evaluate(() => document.documentElement.scrollWidth), 390);
+
   await routePhone.goto(base + '/steden/rochefort/');
   assert.equal(routeRequests,0);
   await routePhone.goto(base + '/steden/andenne/');
