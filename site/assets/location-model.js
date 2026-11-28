@@ -15,6 +15,7 @@ const areas = [
   ['ardennen','Ardennen','Ardenne Ardennes',['bastenaken','beauraing','bouillon','couvin','dinant','durbuy','houffalize','la-roche-en-ardenne','marche-en-famenne','neufchateau','rochefort','saint-hubert'],'https://interreg.visitardenne.com/images/Brochure-Ardenne.pdf'],
   ['brugse-ommeland','Brugse Ommeland','ommeland',['damme','gistel','oudenburg','tielt','torhout'],'https://cms.westtoer.be/sites/default/files/2025-12/WESTTOER_KerncijfersFlyer2024_BrugseOmmeland_Digitaal.pdf'],
   ['haspengouw','Haspengouw','Hesbaye fruitstreek',['bilzen-hoeselt','hasselt','sint-truiden','tongeren-borgloon'],'https://www.visitlimburg.be/nl/haspengouw'],
+  ['oost-belgie','Oost-België','Oostkantons Ostbelgien East Belgium Cantons de l’Est',['eupen','malmedy','sankt-vith'],'https://www.ostbelgien.eu/nl/beleven/uitstapjes/gemeenten-touristinfo'],
   ['hoge-kempen','Hoge Kempen','Nationaal Park High Kempen',['bilzen-hoeselt','bree','dilsen-stokkem','genk','maaseik'],'https://www.nationaalparkhogekempen.be/nl/over-ons'],
 ];
 export const tourismRegions = Object.freeze(areas.map(([id,name,aliases,slugs,source]) => Object.freeze({id,name,aliases,slugs:Object.freeze(slugs),source})));

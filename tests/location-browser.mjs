@@ -79,6 +79,21 @@ try {
     assert.match(await page.locator('#calendar-agenda-title').textContent(),/19 december/);
     assert.deepEqual([...new Set(await calendarCities())],['Brugge']);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await page.goto(origin+'/steden/');
+    await field.fill('Oostkantons');
+    if (width===1440) {
+      await field.press('ArrowDown');
+      assert.equal(await page.locator(':focus').getAttribute('data-location-choice'),'area:oost-belgie');
+      await page.keyboard.press('Enter');
+    } else await activate(page.getByRole('button',{name:'Oost-België, streek',exact:true}));
+    assert.deepEqual((await page.locator('.city-card:visible').evaluateAll(cards=>cards.map(card=>card.dataset.citySlug))).sort(),
+      ['eupen','malmedy','sankt-vith']);
+    assert.equal(new URL(page.url()).searchParams.get('streek'),'oost-belgie');
+    await page.goto(origin+'/kalender/?maand=2026-12&dag=2026-12-13&streek=oost-belgie');
+    await page.getByRole('button',{name:'Verwijder Oost-België'}).waitFor();
+    const eastCities=(await page.locator('.calendar-event-city').evaluateAll(links=>links.map(link=>link.pathname.split('/')[2]))).sort();
+    assert.deepEqual([...new Set(eastCities)],['eupen','malmedy','sankt-vith']);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await page.close();
   }
   console.log('Location search Chromium: keyboard, mobile, overlapping places, shared URLs, calendar and map-selection hook, 1440/390/320.');

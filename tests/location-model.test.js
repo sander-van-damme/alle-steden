@@ -9,6 +9,7 @@ const model=locationModel([
   {slug:'genk',name:'Genk',province:'Limburg',region:'Vlaanderen'},
   {slug:'luik',name:'Luik',names:['Liège'],province:'Luik',region:'Wallonië'},
   {slug:'lessen',name:'Lessen',names:['Lessines'],province:'Henegouwen',region:'Wallonië'},
+  ...['eupen','malmedy','sankt-vith'].map(slug=>({slug,name:slug,province:'Luik',region:'Wallonië'})),
   {slug:'brussel',name:'Brussel',names:['Bruxelles'],region:'Brussels Hoofdstedelijk Gewest'},
 ]);
 const results=(query)=>searchLocations(model,query).flatMap(([,matches])=>matches.map(({key})=>key));
@@ -22,6 +23,13 @@ test('search prioritizes real areas, normalizes names and keeps city types disti
   assert.ok(model.entries.get('area:kust').slugs.has('oostende'));
   assert.ok(model.entries.get('province:west-vlaanderen').slugs.has('oostende'));
   assert.deepEqual([...selectedCitySlugs(model,['area:hoge-kempen','area:haspengouw'])],['bilzen-hoeselt','genk']);
+});
+test('East Belgium aliases resolve to one destination area including French-speaking Malmedy',()=>{
+  for (const query of ['Oost-België','Oostkantons','Ostbelgien','East Belgium','Cantons de l’Est']) {
+    assert.deepEqual(results(query), ['area:oost-belgie']);
+  }
+  const keys=locationFromUrl(model,new URLSearchParams('streek=oost-belgie'));
+  assert.deepEqual([...selectedCitySlugs(model,keys)],['eupen','malmedy','sankt-vith']);
 });
 test('multiple selections round-trip, preserving a day and old location links',()=>{
   const selected=['area:kust','province:limburg','city:luik','capital:brussels-hoofdstedelijk-gewest'];
