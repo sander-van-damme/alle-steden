@@ -129,6 +129,9 @@ try {
   await mobile.goto(base + city);
   assert.equal(await mobile.getByRole('heading', { level: 1 }).innerText(), 'Gent');
   assert.ok((await mobile.getByRole('heading', { name: 'Bezienswaardigheden' }).boundingBox()).y < 435);
+  const mobilePlace = mobile.getByRole('link', { name: 'Gravensteen', exact: true });
+  assert.ok((await mobilePlace.boundingBox()).height >= 44);
+  assert.ok((await desktop.getByRole('link', { name: 'Gravensteen', exact: true }).boundingBox()).height < 44);
   const gentRoute = new URL(await mobile.getByRole('link', { name: 'Route maken', exact:true }).getAttribute('href'), base);
   assert.equal(gentRoute.pathname, '/planner/');
   assert.equal(gentRoute.searchParams.get('city'), 'gent');
@@ -253,6 +256,12 @@ try {
   const walks = routePhone.getByRole('region', { name: 'Wandelroutes' });
   const stationWalk = walks.getByRole('link', { name: 'Wandelen langs Maas en Lesse' });
   assert.equal(await stationWalk.count(), 1);
+  for (const width of [320, 390]) {
+    await routePhone.setViewportSize({ width, height: 844 });
+    const box = await stationWalk.boundingBox();
+    assert.ok(box.height >= 44 && box.width >= 44);
+    assert.equal(await routePhone.evaluate(() => document.documentElement.scrollWidth), width);
+  }
   assert.match(await stationWalk.getAttribute('href'), /^https:\/\/www\.belgiantrain\.be\/nl\/.+\/walks\/anseremme$/u);
   assert.match(await walks.innerText(), /15 km · station Dinant → station Anseremme · moeilijk/u);
   assert.equal(await routePhone.getByRole('region', { name: 'Bronnen' }).getByRole('link', { name: 'NMBS', exact: true }).count(), 1);
@@ -269,6 +278,7 @@ try {
   await outdoor.getByRole('button',{name:'Opnieuw proberen'}).tap();
   const trip = outdoor.getByRole('link',{name:'Histoires Agricoles - Bonneville'});
   await trip.waitFor();
+  assert.ok((await trip.boundingBox()).height >= 44);
   assert.equal(await trip.count(),1);
   assert.match(await trip.getAttribute('href'),/mb_id=195160/);
   assert.match(await outdoor.innerText(), /Wandelroute · 5,5 km · Vertrek: Bonneville/u);

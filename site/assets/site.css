@@ -125,6 +125,19 @@ input, select { min-width: 0; width: 100%; padding: .65rem .7rem; background: va
 .official-links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .75rem; font-size: .88rem; }
 .official-links p { margin: 0; }
 
+/* Keep the title itself tappable without covering metadata or adjacent links. */
+@media (max-width: 40rem), (pointer: coarse) {
+  .detail .entry-list li:has(> h3 > a) { padding-block-start: .3rem; }
+  .detail .entry-list h3 > a {
+    display: block;
+    inline-size: fit-content;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    align-content: center;
+  }
+}
+
 @media (max-width: 48rem) {
   .visit-grid { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
 }
