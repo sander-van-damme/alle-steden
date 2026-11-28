@@ -15,7 +15,9 @@ await withPlanner(process.env.PLANNER_OPTIONS_PORT??4487,async(browser,origin)=>
   assert.equal(await parsedKm(page),34.5); assert.ok(calls.routes.length>0&&calls.routes.length<=9);
   const editor=trip.locator('[data-itinerary-stop-editor]'); await editor.waitFor();
   if(!await editor.evaluate(node=>node.open))await editor.locator('summary').click();
-  const pick=editor.locator('[data-itinerary-stop-choice]');
+  const pick=editor.getByRole('combobox',{name:'Pauze van 15 min'});
+  assert.equal(await pick.count(),1);
+  assert.equal(await pick.locator('option[value=pause]').innerText(),'Op de route');
   const park=trip.locator('[data-route-stop-key][aria-label*="Testpark langs de route"]');
   await park.waitFor({timeout:25_000});
   assert.equal(await trip.locator('[data-route-stop-key][aria-label*="Testmuseum langs de route"]').count(),0);

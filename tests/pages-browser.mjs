@@ -33,6 +33,7 @@ try {
   await withPlanner(0, async (browser) => {
     for (const layout of [desktop, phone]) {
       const page = await browser.newPage(layout);
+      await page.clock.setFixedTime(new Date("2026-11-28T12:00:00Z"));
       const requests = [];
       page.on('request', (request) => requests.push(new URL(request.url())));
       const calls = await wirePage(page, { travel: () => ({ length: 21_463 }), services: () => ({ empty: true }) });
@@ -68,6 +69,7 @@ try {
       assert.equal(await page.locator(loc.start).inputValue(), 'Aat');
       await openAdvanced(page);
       await chooseEnd(page,'lessen');
+      await page.locator(loc.date).fill('2026-11-29');
       await build(page);
       const trip = selected(page);
       await trip.waitFor();

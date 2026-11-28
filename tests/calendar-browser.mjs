@@ -131,7 +131,15 @@ try {
   assert.equal(await denseDay.locator('..').getAttribute('aria-selected'), 'true');
   assert.ok(await denseDay.evaluate(el => el === document.activeElement &&
     getComputedStyle(el).outlineStyle === 'solid' && getComputedStyle(el).boxShadow !== 'none'));
+  assert.equal(await desktop.locator('.calendar-event-date').count(), 0, 'The chosen day is not repeated on every event');
+  assert.ok(await desktop.locator('.calendar-event-on-day').count());
   await desktop.locator('#calendar-clear-day').click();
+  const ongoing = desktop.locator('.calendar-event').filter({hasText:'Les deux pieds sur les étriers'});
+  assert.equal(await ongoing.locator('.calendar-event-date').innerText(), 'Loopt al');
+  assert.match(await ongoing.locator('.calendar-event-meta').innerText(), /27 juni/);
+  assert.equal(await ongoing.locator('.calendar-category').innerText(), 'Tentoonstelling');
+  assert.equal(await desktop.locator('.calendar-mobile-jump').isVisible(), false);
+
 
   await desktop.locator('.calendar-sources summary').click();
   assert.equal(await desktop.locator('.calendar-sources summary').textContent(), 'Over deze kalender');
@@ -208,6 +216,9 @@ try {
   await checkCalendarCounts(phone, 2);
   await phone.locator('[data-day="2026-12-20"]').tap();
   assert.match(await phone.locator('#calendar-agenda-title').innerText(), /20 december/);
+  await phone.getByRole('link',{name:'Naar de evenementen'}).tap();
+  assert.equal(await phone.locator('#calendar-agenda-title').evaluate(el=>el===document.activeElement), true);
+
   await phone.locator('#calendar-category').selectOption('Muziek');
   assert.deepEqual((await phone.locator('.calendar-event h3').allTextContents()).sort(), [
     'Kerstconcert in Sint-Gillis', 'Kerstconcerten op de beiaard van Doornik',

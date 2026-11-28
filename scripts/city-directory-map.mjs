@@ -22,7 +22,10 @@ export function cityDirectoryMap(cities, esc) {
     return `<a href="/steden/${esc(slug)}/" class="directory-pin" data-city-pin="${esc(slug)}" data-pin-region="${esc(region)}" aria-label="${esc(name)}" tabindex="${index === 0 ? '0' : '-1'}"><title>${esc(name)}</title><path class="directory-pin-hit" d="M${target}Z"/><circle class="directory-pin-dot" cx="${x}" cy="${y}" r="3.7"/></a>`;
   }).join('');
   return `<figure class="directory-map" aria-labelledby="directory-map-title">
-    <h2 id="directory-map-title" class="directory-map-title">Kaart</h2>
+    <div class="directory-map-heading">
+      <h2 id="directory-map-title" class="directory-map-title">Kaart</h2>
+      <a href="#city-list-heading" class="directory-list-jump">Naar de lijst <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v11m-4-4 4 4 4-4"/></svg></a>
+    </div>
     <svg class="directory-map-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Stedenkaart. Kies een stad met de pijltjestoetsen en open ze met Enter.">
       <g aria-hidden="true">${shapes}</g><g data-map-pins>${pins}</g>
       <g class="directory-pin-highlight" data-highlight-layer aria-hidden="true" pointer-events="none" hidden>

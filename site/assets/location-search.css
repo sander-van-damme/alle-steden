@@ -1,3 +1,5 @@
+/* Keep the location field edge legible on the shared light sage surface. */
+:is(.directory,.calendar) .location-entry :is(input,button) { border-color: #788478; }
 .location-search { position:relative; min-width:0; }
 .location-search label { display:block; margin:0 0 .24rem; font-size:.85rem; font-weight:650; }
 .location-entry { display:grid; grid-template-columns:minmax(0,1fr) 2.75rem; }

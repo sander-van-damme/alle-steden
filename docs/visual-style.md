@@ -25,3 +25,9 @@ De fietsplanner houdt de schuifregelaars voor snel kiezen en geeft er twee invul
 ## Bronvermeldingen
 
 Gebruik één compact blok ‘Bronnen’ onderaan elke bezoekerspagina die bronnen toont. Vermeld licenties en aanpassingen daar, met een komma tussen verschillende bronnen. Actielinks naar openingsuren, reservaties, kaarten en officiële waarschuwingen blijven waar je ze nodig hebt. De verplichte OpenStreetMap-credit blijft zichtbaar op routekaarten die de OpenStreetMap-tegels gebruiken.
+
+## Ontwerpcontrole
+
+Controleer nieuwe bezoekersinterface tegen de [De-slop-index](de-slop-no-nos.md). Leg beslissingen en hertests vast bij de [uitvoeringscontrole](design-review.md), ook als een audit een oude opname gebruikte of een voorstel niet bij de taak past.
+
+Scheidslijnen mogen subtiel zijn, maar randen die een bedienbaar veld herkenbaar maken gebruiken de donkerdere controlekleur. Schrap geen zichtbare gebruikersfeedback alleen omdat een patroon in abstracto op de checklist staat.

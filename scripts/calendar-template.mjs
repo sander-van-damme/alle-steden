@@ -31,16 +31,23 @@ export function calendarMain({ cities, events }, now = new Date()) {
     <div id="calendar-app" hidden>
       <form class="calendar-filters" id="calendar-filters">
         ${locationSearch('calendar-location')}
-        <label>Soort activiteit <select name="category" id="calendar-category"><option value="">Alle soorten</option></select></label>
+        <div class="calendar-type">
+          <label for="calendar-category">Soort activiteit</label>
+          <div class="calendar-type-field">
+            <select name="category" id="calendar-category"><option value="">Alle soorten</option></select>
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+          </div>
+        </div>
       </form>
+      <div class="calendar-mobile-jump"><a href="#calendar-agenda-title">Naar de evenementen <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v11m-4-4 4 4 4-4"/></svg></a></div>
       <div class="calendar-workspace">
         <section class="calendar-sheet" aria-labelledby="calendar-month">
           <div class="calendar-toolbar">
             <h2 id="calendar-month"></h2>
             <div class="calendar-paging">
               <button id="calendar-today" type="button">Vandaag</button>
-              <button id="calendar-prev" type="button" aria-label="Vorige maand">←</button>
-              <button id="calendar-next" type="button" aria-label="Volgende maand">→</button>
+              <button id="calendar-prev" type="button" aria-label="Vorige maand"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M16 10H4m5-5-5 5 5 5"/></svg></button>
+              <button id="calendar-next" type="button" aria-label="Volgende maand"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></button>
             </div>
           </div>
           <div class="calendar-grid" role="grid" aria-labelledby="calendar-month">
@@ -49,12 +56,12 @@ export function calendarMain({ cities, events }, now = new Date()) {
             </div>
             <div id="calendar-grid" role="rowgroup"></div>
           </div>
-          <div class="calendar-key"><span class="calendar-day-count" aria-hidden="true">12</span> Aantal evenementen in deze kalender</div>
+          <div class="calendar-key"><span class="calendar-day-count" aria-hidden="true">12</span> Aantal evenementen per dag</div>
           ${calendarMap(escape)}
         </section>
         <section class="calendar-list-panel" aria-labelledby="calendar-agenda-title">
           <div class="calendar-list-heading">
-            <h2 id="calendar-agenda-title"></h2>
+            <h2 id="calendar-agenda-title" tabindex="-1"></h2>
             <button type="button" id="calendar-clear-day" hidden>Hele maand</button>
           </div>
           <p id="calendar-status" class="calendar-status" role="status"></p>

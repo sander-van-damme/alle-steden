@@ -12,6 +12,7 @@
   --ink: #202224;
   --muted: #51565a;
   --line: #d8d9d9;
+  --control-edge: #747f75;
   --accent: #25292c;
   --soft: #ededee;
   --signal: #a02925;
@@ -108,7 +109,7 @@ input, select { min-width: 0; width: 100%; padding: .65rem .7rem; background: va
 .entry-list h3 a:hover, .entry-list h3 a:focus-visible { text-decoration-thickness: .15em; }
 .entry-list p { margin: .28rem 0 0; color: var(--muted); font-size: .92rem; }
 .entry-list .entry-meta { color: var(--accent); }
-.entry-badge { display: block; margin: .36rem 0 .12rem; padding-left: .5rem; border-left: 2px solid var(--signal); color: #683f30; font-size: .81rem; font-weight: 650; }
+.entry-outdoors { display: block; margin: .3rem 0 0; color: var(--muted); font-size: .87rem; }
 .page-sources { margin-top: 1.75rem; padding-block: .8rem .35rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .83rem; }
 .page-sources h2 { margin: 0 0 .2rem; color: var(--ink); font: 650 .9rem/1.3 system-ui, sans-serif; }
 .page-sources p { margin: .3rem 0 0; }

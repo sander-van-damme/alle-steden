@@ -239,10 +239,10 @@ export function indexPage(cities) {
         <form id="filters" class="filters" role="search" hidden>
           ${locationSearch('query')}
         </form>
-        <p id="empty" class="source-status" hidden>Geen steden gevonden. Probeer een andere locatie.</p>
+        <p id="empty" class="source-status" hidden>Geen steden gevonden. Zoek op een andere plaatsnaam, streek of provincie.</p>
         <div class="directory-workspace">
           ${cityDirectoryMap(cities, escapeHtml)}
-          <div class="directory-list"><h2>Op naam</h2><ul class="city-grid" id="city-list">${cards}</ul></div>
+          <div class="directory-list"><h2 id="city-list-heading" tabindex="-1">Op naam</h2><ul class="city-grid" id="city-list">${cards}</ul></div>
         </div>
       </section>
       <aside class="field-note" aria-label="Uit de stedengids">
@@ -299,7 +299,7 @@ function entryList(title, intro, kind, items, linkIds) {
     return `<li${id ? ` data-item-id="${escapeHtml(id)}"` : ''}${entryProvenance(source)}>
       <h3>${website ? `<a href="${escapeHtml(website)}"${verifyAttributes(url, linkIds)}>${escapeHtml(name)}</a>` : escapeHtml(name)}</h3>
       ${entryDate(start, end)}
-      ${exterior === true ? '<span class="entry-badge" data-exterior>Vanop de openbare weg te bekijken</span>' : ''}
+      ${exterior === true ? '<span class="entry-outdoors" data-exterior>Buiten te zien</span>' : ''}
       ${hours ? `<p class="entry-meta"><strong>Openingsuren:</strong> ${escapeHtml(hours)}</p>` : ''}
       ${description ? `<p class="entry-description">${escapeHtml(description)}</p>` : ''}
     </li>`;
@@ -414,7 +414,7 @@ export function cityPage(city, linkIds) {
       </header>
       ${slug === 'andenne' ? '<nav class="city-nav" aria-label="Op deze pagina"><a href="#routes">Wandel- en fietsroutes</a></nav>' : ''}
       <div class="visit-grid">
-        ${entryList('Bezienswaardigheden', 'Openingsuren staan erbij als ze bekend zijn. Bij buitenstops is toegang tot gebouwen niet bevestigd.', 'places', places, linkIds)}
+        ${entryList('Bezienswaardigheden', 'Bij ‘Buiten te zien’ kun je de plek vanaf de openbare weg bekijken. Binnenbezoek is dan niet bevestigd.', 'places', places, linkIds)}
         ${entryList('Evenementen', '', 'events', events, linkIds)}
       </div>
       ${localRoutes(slug)}

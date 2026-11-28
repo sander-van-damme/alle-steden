@@ -3,6 +3,16 @@
   gap: clamp(.85rem, 3.25vw, 2.4rem); align-items: start; border-top: 2px solid var(--accent);
 }
 .directory-list { min-width: 0; }
+#city-list-heading { scroll-margin-block-start: .65rem; }
+#city-list-heading:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.directory-map-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .6rem; }
+.directory-list-jump { display: none; }
+.directory .city-card strong {
+  text-decoration: underline;
+  text-decoration-thickness: max(1px,.065em);
+  text-underline-offset: .17em;
+}
+.directory .city-card a:is(:hover,:focus-visible) strong { text-decoration-thickness: .13em; }
 .directory-list h2, .directory-map-title { margin: 0; padding: .55rem 0 .4rem; font: 500 1.38rem/1.15 var(--display); letter-spacing: -.026em; }
 .directory-list h2 { border-bottom: 1px solid var(--line); }
 .directory-map { --map-highlight: #b53b28; position: sticky; top: .7rem; min-width: 0; }
@@ -20,6 +30,15 @@
 }
 @media (max-width: 46rem) {
   .directory-workspace { grid-template-columns: minmax(0,1fr); gap: .6rem; }
+  .directory-list-jump svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .directory-list-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    min-height: 2.75rem;
+    font-size: .87rem;
+    font-weight: 650;
+  }
 }
 /* The active mapped point must remain visible above adjacent pins on hover and keyboard. */
 .directory-pin-highlight { pointer-events: none; }

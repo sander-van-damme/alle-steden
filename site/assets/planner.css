@@ -454,8 +454,11 @@
 .itinerary-stop-text small, .itinerary-service-list small { display: block; color: var(--muted); }
 .itinerary-stop-controls { display: inline-flex; flex-wrap: wrap; gap: .32rem; }
 .itinerary-stop-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .4rem; }
-.itinerary-stop-entry select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.itinerary-pause-label { display: block; margin: .15rem 0 .24rem; font-weight: 650; }
+.itinerary-stop-entry select { border-color: var(--control-edge); width: 100%; min-width: 0; }
 @media (max-width: 26rem) {
+  .itinerary-stop-entry { grid-template-columns: minmax(0,1fr); }
+  .itinerary-stop-entry button { justify-self: start; }
   .itinerary-added-list li { grid-template-columns: minmax(0,1fr); }
   .itinerary-band summary { font-size: .93rem; }
 }
@@ -487,7 +490,7 @@
 .itinerary-finish { display:flex; flex-wrap:wrap; gap:.25rem; }
 .itinerary-form .itinerary-finish label { display:inline-flex; position:relative; font-size:.82rem; }
 .itinerary-finish input { position:absolute; width:1px; height:1px; opacity:0; }
-.itinerary-finish span { min-height:2.75rem; align-content:center; padding:.32rem .52rem; border:1px solid #87988c; border-radius:.18rem; }
+.itinerary-finish span { min-height:2.75rem; align-content:center; padding:.32rem .52rem; border:1px solid var(--control-edge); border-radius:.18rem; }
 .itinerary-finish input:checked + span { border-color:var(--signal); box-shadow:inset 0 0 0 1px var(--signal); background:#f7ebeb; color:var(--signal); font-weight:750; }
 .itinerary-finish span::before { content:''; display:inline-block; width:.61em; height:.61em; border:1px solid currentColor; border-radius:50%; margin-inline-end:.36em; }
 .itinerary-finish input:checked + span::before { background:currentColor; }
@@ -550,7 +553,7 @@
 .itinerary-mode-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; }
 .itinerary-mode { position:relative; min-width:0; }
 .itinerary-mode input { position:absolute; inset:.6rem auto auto .5rem; width:1px; height:1px; min-height:0; padding:0; border:0; opacity:0; pointer-events:none; }
-.itinerary-mode span { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.32rem; min-height:2.75rem; padding:.35rem .36rem; text-align:center; border:1px solid var(--planner-rule); border-radius:.25rem; color:var(--text); font-size:clamp(.78rem,3.5vw,.94rem); cursor:pointer; }
+.itinerary-mode span { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.32rem; min-height:2.75rem; padding:.35rem .36rem; text-align:center; border:1px solid var(--control-edge); border-radius:.25rem; color:var(--text); font-size:clamp(.78rem,3.5vw,.94rem); cursor:pointer; }
 .itinerary-mode input:checked + span { border-color:var(--signal); box-shadow:inset 0 -3px var(--signal); font-weight:750; color:var(--signal); }
 .itinerary-mode input:focus-visible + span { outline:2px solid var(--planner-focus); outline-offset:2px; }
 .itinerary-mode-picker .planner-hint { margin:.4rem 0 0; }

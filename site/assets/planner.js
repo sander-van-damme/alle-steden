@@ -150,10 +150,10 @@ function choices(view) {
     {date:request.date,filters:request,budget:request.stopBudget});
   const previous=view.stopChoice.value, options=[];
   const option=(value,label)=>{ const o=el('option',label); o.value=value; options.push(o); };
-  if(!view.stops.has('pause')&&pointAtKm(view.trip))option('pause','Korte pauze op de route (15 min)');
+  if(!view.stops.has('pause')&&pointAtKm(view.trip))option('pause','Op de route');
   for(const city of view.passage?.cities??[]){
     if(!Array.isArray(city.firstLocation)||view.stops.has('pause:'+city.slug))continue;
-    option('pause:'+city.slug,'Korte pauze bij '+city.name+' (15 min)');
+    option('pause:'+city.slug,city.name);
   }
   view.stopChoice.replaceChildren(...options);
   if(options.some(opt=>opt.value===previous))view.stopChoice.value=previous;
@@ -169,9 +169,10 @@ function makeStopEditor(view) {
   const list=el('div'); list.dataset.itineraryStops=''; list.hidden=true;
   const budget=el('p',null,'planner-hint'); budget.dataset.itineraryStopBudget=''; budget.setAttribute('aria-live','polite');
   const line=el('div',null,'itinerary-stop-entry');
-  const select=el('select'); select.dataset.itineraryStopChoice=''; select.setAttribute('aria-label','Waar wil je pauzeren?');
+  const label=el('label','Pauze van 15 min','itinerary-pause-label'); label.htmlFor='itinerary-pause-location';
+  const select=el('select'); select.id='itinerary-pause-location'; select.dataset.itineraryStopChoice='';
   const add=action('Voeg pauze toe','itineraryAddStop');
-  line.append(select,add); box.append(list,line,budget);
+  line.append(select,add); box.append(list,label,line,budget);
   Object.assign(view,{stopEditor:box,stopSummary:summary,stopList:list,stopBudget:budget,stopChoice:select,add});
   box.addEventListener('click',event=>{
     const button=event.target.closest('button');

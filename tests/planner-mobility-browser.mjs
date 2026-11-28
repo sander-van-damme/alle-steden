@@ -14,6 +14,15 @@ await withPlanner(4192,async(browser,origin)=>{
     assert.equal(await page.getByRole('radio',{name:'Fietsen',exact:true}).isChecked(),true);
     assert.ok((await page.locator('.itinerary-mode span').first().boundingBox()).height>=44);
     assert.equal(await page.locator('.itinerary-mode svg[aria-hidden="true"]').count(),3);
+    const edge = await page.locator('.itinerary-mode span').last().evaluate(el => {
+      const channel = v => (v/=255) <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4;
+      const luma = color => color.match(/\d+/g).slice(0,3).map(Number).map(channel)
+        .reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+      const bg = luma(getComputedStyle(document.documentElement).backgroundColor);
+      const fg = luma(getComputedStyle(el).borderTopColor);
+      return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+    });
+    assert.ok(edge>=3, 'the inactive mobility choice has a visible boundary against sage');
     await leaves.fill('Gent');
     await openAdvanced(page);
     await page.locator('#itinerary-via-first').fill('Deinze');

@@ -5,6 +5,7 @@ const form = document.querySelector('#filters');
 const query = document.querySelector('#query');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
+const workspace = document.querySelector('.directory-workspace');
 const map = document.querySelector('.directory-map');
 const highlight = map?.querySelector('[data-highlight-layer]');
 const pinName = map?.querySelector('[data-pin-name]');
@@ -74,6 +75,7 @@ function updateResults() {
   }
   count.textContent = results === 1 ? '1 stad' : `${results} steden`;
   empty.hidden = results > 0;
+  workspace.hidden = results === 0;
   if (!roving || byId.get(roving)?.card.hidden) roving = entries.find(entry => entry.pin && !entry.card.hidden)?.id;
   for (const { id, pin } of entries) pin?.setAttribute('tabindex', id === roving ? '0' : '-1');
   paint();

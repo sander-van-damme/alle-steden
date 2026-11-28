@@ -57,6 +57,8 @@ try {
   await checkTapTargets(desktop);
   const card = desktop.locator('[data-city-slug="gent"]');
   const pin = desktop.locator('[data-city-pin="gent"]');
+  assert.equal(await card.locator('strong').evaluate(el=>getComputedStyle(el).textDecorationLine), 'underline');
+  assert.equal(await desktop.locator('.directory-list-jump').isVisible(), false);
   await card.locator('a').hover();
   assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 138);
   assert.equal(await desktop.locator('[data-pin-highlight]').getAttribute('data-pin-highlight'), 'gent');
@@ -81,6 +83,7 @@ try {
   assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 0);
   assert.equal(await desktop.locator('[data-pin-highlight]').count(), 0);
   assert.equal(await mapName.isVisible(), false);
+  assert.equal(await desktop.locator('.directory-workspace').isVisible(), false);
   await desktop.locator('#query').fill('ant');
   const candidate = desktop.locator('[data-city-pin][tabindex="0"]');
   const first = await candidate.getAttribute('data-city-pin');
@@ -109,6 +112,8 @@ try {
     await phone.goto(directory);
     await checkFooterMapCredit(phone);
     assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
+    await phone.getByRole('link',{name:'Naar de lijst'}).tap();
+    assert.equal(await phone.locator('#city-list-heading').evaluate(el=>el===document.activeElement), true);
     await checkTapTargets(phone);
     const { x, y } = await dotPosition(phone, 'ninove');
     await phone.touchscreen.tap(x, y);

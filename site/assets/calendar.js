@@ -23,7 +23,7 @@ function calendarCredit(source) {
   return credit?.visitorHref ? { ...credit, href: credit.visitorHref } : credit;
 }
 
-function eventCard(item, cities, selectedDay, month) {
+function eventCard(item, cities, selectedDay, month, category) {
   const article = node('article', 'calendar-event');
   article.dataset.calendarSource = item.source;
   const date = item.sessions?.find(({ day }) => day.startsWith(month))?.day ?? item.day;
@@ -34,23 +34,28 @@ function eventCard(item, cities, selectedDay, month) {
     heading.append(a);
   } else heading.textContent = item.name;
 
-  const dateLabel = node('time', 'calendar-event-date', shortDay.format(new Date((selectedDay || date) + 'T12:00:00Z')));
-  dateLabel.dateTime = selectedDay || date;
+  if (selectedDay) article.classList.add('calendar-event-on-day');
+  else if (date.slice(0, 7) < month) article.append(node('span', 'calendar-event-date', 'Loopt al'));
+  else {
+    const dateLabel = node('time', 'calendar-event-date', shortDay.format(new Date(date + 'T12:00:00Z')));
+    dateLabel.dateTime = date;
+    article.append(dateLabel);
+  }
   const body = node('div', 'calendar-event-body');
   const place = node('a', 'calendar-event-city', cities[item.city].name);
   place.href = sitePath('/steden/' + item.city + '/');
-  const meta = node('p', 'calendar-event-meta');
+  const details = node('p', 'calendar-event-details');
+  const meta = node('span', 'calendar-event-meta');
   meta.append(place, ' · ' + eventTime(item, selectedDay));
-  body.append(heading, meta);
+  details.append(meta);
+  if (!category) details.append(' · ', node('span', 'calendar-category', item.category));
+  body.append(heading, details);
   if (item.venue && item.venue !== cities[item.city].name) body.append(node('p', 'calendar-event-venue', item.venue));
   if (item.scheduleBased && !item.description) body.append(node('p', 'calendar-event-venue',
     'Normaal marktrooster. Controleer eventuele uitzonderingen bij de bron.'));
   if (item.description) body.append(node('p', 'calendar-event-description', item.description));
 
-  const footer = node('p', 'calendar-event-footer');
-  footer.append(node('span', 'calendar-category', item.category));
-  body.append(footer);
-  article.append(dateLabel, body);
+  article.append(body);
   return article;
 }
 
@@ -195,7 +200,7 @@ async function start() {
     find('calendar-status').textContent = statusText(live.coverage, liveCalendarSpan(span, today), selection.length, pending, scope);
     const itemList = find('calendar-events');
     if (selection.length) {
-      itemList.replaceChildren(...selection.slice(0, agendaLimit).map((item) => eventCard(item, byCity, selectedDay, month)));
+      itemList.replaceChildren(...selection.slice(0, agendaLimit).map((item) => eventCard(item, byCity, selectedDay, month, scope.category)));
     } else {
       const panel = node('div', 'calendar-empty');
       if (!pending) panel.append(node('p', '', selectedDay ? 'Kies een andere dag of bekijk de hele maand.'
