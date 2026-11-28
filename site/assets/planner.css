@@ -507,9 +507,6 @@
 .itinerary-rail-step span { color:var(--muted); }
 .itinerary-rail a { display:inline-flex; align-items:center; min-height:2.75rem; }
 .itinerary-rail > a + a { margin-inline-start:.85rem; }
-.planner-credits { margin-top:2rem; padding-top:.7rem; border-top:1px solid var(--line); font-size:.83rem; color:var(--muted); }
-.planner-credits h2 { font-size:.9rem; letter-spacing:0; }
-.planner-credits p { margin:.26rem 0 0; }
 @media (min-width:56rem) {
   .itinerary-journey-fields { grid-row:1 / 3; }
 }

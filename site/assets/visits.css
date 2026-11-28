@@ -1,5 +1,5 @@
 .visits { padding-top: clamp(1.3rem, 4vw, 3rem); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1.15rem clamp(1.4rem, 5vw, 3.5rem); align-items: start; }
-.visits-heading, .visits > noscript { grid-column: 1 / -1; }
+.visits-heading, .visits > noscript, .visits > .page-sources { grid-column: 1 / -1; }
 .visits-heading h1 { margin: 0; line-height: 1.04; font-size: clamp(2.3rem, 5vw, 4rem); }
 .visits-heading p, .visits-help { margin: .4rem 0 0; color: var(--muted); }
 .visits-map { min-width: 0; }
@@ -21,7 +21,6 @@
 .visits-picker label { font-size: .84rem; font-weight: 650; }
 .visits-picker > div { display: flex; flex-wrap: wrap; gap: .35rem; }
 .visits-picker select { min-height: 2.75rem; max-width: 100%; flex: 1 1 10rem; padding: .35rem; background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--corner); font: inherit; }
-.visits-credit { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .82rem; }
 .visits-storage-note { grid-column: 1 / -1; margin: .3rem 0 .6rem; color: var(--ink); border-inline-start: 2px solid var(--signal); padding-inline-start: .5rem; }
 .visits-toggle { background: transparent; border: 0; padding: .3rem .25rem; min-height: 2.75rem; color: var(--accent); font: 650 .81rem/1.3 system-ui, sans-serif; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .visits-toggle:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .16em; }

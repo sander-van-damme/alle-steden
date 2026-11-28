@@ -137,7 +137,11 @@ try {
   assert.equal(await desktop.locator('.calendar-sources summary').textContent(), 'Over deze kalender');
   assert.doesNotMatch(await desktop.locator('.calendar-sources').innerText(), /geladen|vermeldingen|niet ingesteld/);
   assert.match(await desktop.locator('.calendar-sources').innerText(), /Niet alle evenementen/);
-  assert.ok(await desktop.locator('#calendar-sources a').count() > 0);
+  const calendarCredit = desktop.getByRole('region',{name:'Bronnen',exact:true});
+  assert.ok(await calendarCredit.locator('#calendar-sources a').count() > 0);
+  assert.ok(await calendarCredit.evaluate(el=>el===el.parentElement.lastElementChild));
+  assert.equal(await desktop.locator('.calendar-sources #calendar-sources').count(),0);
+  assert.equal(await desktop.locator('#calendar-events .calendar-event-source').count(),0);
   assert.match(await desktop.locator('#calendar-status').textContent(), /Dit is een selectie/);
   const ideas = desktop.locator('.calendar-event[data-calendar-source=idees]').filter({hasText:'Expo van ideeën'});
   const fixtureLink = desktop.getByRole('link', { name: fixture.title });
@@ -152,7 +156,7 @@ try {
   assert.ok(await fromBeyondFirstPage.isVisible());
   assert.equal(await desktop.getByText('Niet tonen buiten de bovengrens', {exact:true}).count(),0);
   await ideasLink.waitFor();
-  assert.equal(await ideas.getByRole('link', {name:'Idées de sorties'}).getAttribute('href'),'https://ideessorties.be/');
+  assert.equal(await calendarCredit.getByRole('link', {name:'Idées de sorties',exact:true}).getAttribute('href'),'https://ideessorties.be/');
   assert.equal(await desktop.getByText('Verkeerde stad', { exact: true }).count(), 0);
   assert.equal(await desktop.getByText('Niet uitgewerkte herhaling', { exact: true }).count(), 0);
   assert.equal(await desktop.getByText('STAM', { exact: true }).count(), 0);
@@ -355,7 +359,7 @@ try {
   sunday = phone.locator('.calendar-event').filter({ hasText: 'Museumzondag: Maison du patrimoine médiéval mosan' });
   assert.equal(await sunday.count(), 1);
   assert.match(await sunday.innerText(), /Uur niet vermeld.*Bouvignes-sur-Meuse/su);
-  const organizer = await sunday.getByRole('link', { name: 'Bron bij de activiteit' }).getAttribute('href');
+  const organizer = await phone.getByRole('region',{name:'Bronnen',exact:true}).getByRole('link',{name:'Arts&Publics'}).getAttribute('href');
   assert.equal(organizer, 'https://artsetpublics.be/programmes/les-dimanches-plus-que-gratuits/');
 
   await desktop.goto(origin + '/kalender/?stad=eupen&maand=2026-12');
@@ -524,7 +528,7 @@ try {
     await device.locator('[data-day="2026-12-04"]').click();
     assert.equal(await row('Brocante de Saint-Pholien').count(),1);
     assert.equal(await row('Petites Puces de Saint-Gilles').count(),0);
-    assert.match(await row('Brocante de Saint-Pholien').innerText(), /06:00–13:00.*Controleer wijzigingen.*Ville de Liège.*CC BY 4.0/su);
+    assert.match(await row('Brocante de Saint-Pholien').innerText(), /06:00–13:00.*Controleer wijzigingen/su);
     await device.locator('[data-day="2026-12-05"]').click();
     assert.equal(await row('Petites Puces de Saint-Gilles').count(),1);
     await device.locator('[data-day="2026-12-25"]').click();
@@ -594,7 +598,7 @@ try {
     const listings=device.locator('[data-calendar-source=namurMarkets]');
     await device.locator('[data-day="2026-12-05"]').click();
     assert.equal(await listings.count(),1);
-    assert.match(await listings.innerText(),/Bord de l’eau.*08:30–13:00.*gewone marktrooster.*Ville de Namur.*CC BY 4.0/su);
+    assert.match(await listings.innerText(),/Bord de l’eau.*08:30–13:00.*gewone marktrooster/su);
     await device.locator('[data-day="2026-12-04"]').click();
     assert.match(await listings.innerText(),/La Plante.*15:00–19:00/su);
     for(const day of ['24','25','31']){
@@ -631,7 +635,8 @@ try {
     await loaded(device);
     const card = device.locator('[data-calendar-source=eurometropolis]');
     assert.equal(await card.count(),1);
-    assert.match(await card.innerText(),/Tournai EXPO[\s\S]+Eurometropolis Lille-Kortrijk-Tournai[\s\S]+Licence Ouverte 2.0[\s\S]+18\/11\/2026/);
+    assert.match(await card.innerText(),/Tournai EXPO/);
+    assert.match(await device.getByRole('region',{name:'Bronnen',exact:true}).innerText(),/Eurometropolis Lille-Kortrijk-Tournai[\s\S]+Licence Ouverte 2.0[\s\S]+18\/11\/2026/);
     await device.locator('[data-day="2026-12-04"]').click();
     assert.match(await card.innerText(),/20:30–23:00/);
     await device.locator('[data-day="2026-12-05"]').click();
@@ -666,7 +671,8 @@ try {
     const expo=device.locator('[data-calendar-source=lacart]');
     assert.equal(await expo.count(),1);
     await device.locator('[data-day="2026-12-23"]').click();
-    assert.match(await expo.innerText(),/10:00–18:00[\s\S]+La C’ART[\s\S]+Licence Ouverte 2.0/);
+    assert.match(await expo.innerText(),/10:00–18:00/);
+    assert.match(await device.getByRole('region',{name:'Bronnen',exact:true}).innerText(),/La C’ART[\s\S]+Licence Ouverte 2.0/);
     await device.locator('[data-day="2026-12-25"]').click();
     assert.equal(await expo.count(),0);
   }
@@ -696,7 +702,8 @@ try {
     const comics=device.locator('[data-calendar-source=stripmuseum]');
     assert.equal(await comics.count(),1);
     await device.locator('[data-day="2026-12-24"]').click();
-    assert.match(await comics.innerText(),/10:00–16:00[\s\S]+Licence Ouverte 2.0/);
+    assert.match(await comics.innerText(),/10:00–16:00/);
+    assert.match(await device.getByRole('region',{name:'Bronnen',exact:true}).innerText(),/Licence Ouverte 2.0/);
     await device.locator('[data-day="2026-12-25"]').click();
     assert.equal(await comics.count(),0);
     await device.locator('[data-day="2026-12-31"]').click();
@@ -761,7 +768,8 @@ try {
     await loaded(device);
     const winter = device.getByRole('link',{name:'Winterland Hasselt',exact:true});
     assert.equal(await winter.count(),1);
-    assert.match(await device.locator('.calendar-event').filter({has:winter}).innerText(), /Kolonel Dusartplein[\s\S]*Visit Zuid-Limburg/u);
+    assert.match(await device.locator('.calendar-event').filter({has:winter}).innerText(), /Kolonel Dusartplein/u);
+    assert.ok(await device.getByRole('region',{name:'Bronnen',exact:true}).getByRole('link',{name:'Visit Zuid-Limburg'}).count());
     await device.locator('[data-day="2027-01-04"]').click();
     assert.equal(await winter.count(),0);
     await device.goto(origin+'/kalender/?stad=luik&maand=2026-12');
@@ -793,7 +801,9 @@ try {
       assert.equal(await conference.count(),day==='29'?0:1);
       if (day!=='29') {
         assert.equal(await conference.getByRole('link',{name:'FOSDEM 2027'}).getAttribute('href'),'https://fosdem.org/2027/');
-        assert.match(await conference.innerText(),/Solbosch[\s\S]*CC BY 4.0/u);
+        assert.match(await conference.innerText(),/Solbosch/u);
+        assert.doesNotMatch(await conference.innerText(),/CC BY/u);
+        assert.ok(await device.getByRole('region',{name:'Bronnen',exact:true}).getByRole('link',{name:'CC BY 4.0',exact:true}).count());
         assert.doesNotMatch(await conference.innerText(),/00:00|Hele dag/u);
       }
     }

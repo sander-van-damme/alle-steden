@@ -21,3 +21,7 @@ De website helpt iemand een stad opzoeken, een datum kiezen of een fietsrit same
 ## Afstandsbediening
 
 De fietsplanner houdt de schuifregelaars voor snel kiezen en geeft er twee invulvelden naast voor exacte kilometers. Op de schuif blijft er meer ruimte voor korte ritten: 1 km per stap tot 30 km, daarna 5 km tot 100, 10 km tot 200 en 25 km tot 500. Die indeling is een ontwerpkeuze, geen logaritmische schaal. Een klein streepje bij 200 km markeert waar de grootste stappen beginnen. Het valt op de juiste duimpositie van elke schuif, uit dezelfde tabel berekend. De toegankelijke waarde vermeldt altijd de afstand in kilometers, niet de interne positie. Zie [Carbon: Slider](https://www.carbondesignsystem.com/building-blocks/core/components/slider/guidelines) en [W3C: Slider Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/).
+
+## Bronvermeldingen
+
+Gebruik één compact blok ‘Bronnen’ onderaan elke bezoekerspagina die bronnen toont. Vermeld licenties en aanpassingen daar, met een komma tussen verschillende bronnen. Actielinks naar openingsuren, reservaties, kaarten en officiële waarschuwingen blijven waar je ze nodig hebt. De verplichte OpenStreetMap-credit blijft zichtbaar op routekaarten die de OpenStreetMap-tegels gebruiken.

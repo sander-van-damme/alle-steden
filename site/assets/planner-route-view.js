@@ -716,8 +716,8 @@ export function relevantWalloonRoute(legs) {
   }));
 }
 
-const forestMap = {href:'https://www.chasseonweb.be/',label:'ChasseOnWeb'};
-const ravelMap = {href:ravelNoticeSource.overview,label:'RAVeL'};
+const forestMap = {href:'https://www.chasseonweb.be/',label:'Bekijk de officiële jachtkaart'};
+const ravelMap = {href:ravelNoticeSource.overview,label:'Bekijk alle RAVeL-meldingen'};
 
 function noticeLink(doc,href,text) {
   const a=node(doc,'a','',text);

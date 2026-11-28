@@ -194,14 +194,12 @@
 .calendar-event-description { color: var(--cal-ink); }
 .calendar-event-footer { display: flex; gap: .15rem .65rem; align-items: baseline; flex-wrap: wrap; }
 .calendar-category { color: var(--cal-pine); font-size: .74rem; font-weight: 690; }
-.calendar-event-source { font-size: .74rem; }
 .calendar-empty p { border-top: 1px solid var(--cal-line); color: var(--cal-muted); font-size: .9rem; padding: .75rem 0 0; margin: 0; }
 #calendar-more { margin-top: .5rem; }
 
 .calendar-sources, #calendar-fallback { border-top: 1px solid var(--cal-line); margin-top: 1.35rem; padding-top: .75rem; }
 .calendar-sources { max-width: 47rem; color: var(--cal-muted); font-size: .87rem; }
 .calendar-sources summary { font-weight: 690; color: var(--cal-pine); cursor: pointer; padding-block: .45rem; }
-.calendar-sources ul { padding-left: 1.2rem; }
 .calendar-sources p { margin: .4rem 0 .65rem; }
 .calendar-fallback-list { display: grid; gap: 0; list-style: none; padding: 0; }
 .calendar-fallback-list li { display: grid; gap: .12rem; border-top: 1px solid var(--cal-line); padding: .65rem 0; }

@@ -1,3 +1,4 @@
+import { allSourcesLink, sourceSection } from './source-section.mjs';
 import { calendarEvent, eventTime, labelDay, mergeCalendarEvents } from '../site/assets/calendar-core.js';
 import { localToday } from '../site/assets/sources.js';
 
@@ -62,9 +63,9 @@ export function calendarMain({ cities, events }, now = new Date()) {
       <details class="calendar-sources"><summary>Over deze kalender</summary>
         <p>Niet alle evenementen staan in deze kalender. Kies een stad om gerichter te zoeken en kijk ook in de agenda van de stad of organisator.</p>
         <p>Alle tijden zijn Belgisch. Voor terugkerende markten tonen we de gewone uren. Controleer bij de organisator of de markt doorgaat en op dezelfde plek staat.</p>
-        <ul id="calendar-sources" hidden></ul>
       </details>
     </div>
     <p id="calendar-load-error" class="calendar-load-error" role="status" hidden>De interactieve kalender kon niet laden. Je vindt hierboven wel een selectie van komende evenementen.</p>
+    ${sourceSection(`<ul role="list" id="calendar-sources" hidden></ul><p>${allSourcesLink}.</p>`)}
   </main>`;
 }

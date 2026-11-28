@@ -33,7 +33,7 @@ const page = (layout, id, title, intro, body) => layout({
 export function aboutPage(layout) {
   return page(layout, 'about', 'Over Alle Steden',
     'Een gids voor de Belgische gemeenten met een officiële stadstitel. Bekijk plekken per stad, zoek iets op datum of maak een fietsroute op afstand.',
-    `<h2>Waar de informatie vandaan komt</h2>
+    `<h2 id="bronnen">Bronnen</h2>
       <p>Een deel zoeken we op bij de bron wanneer je de gids gebruikt. Andere gegevens vullen we aan uit de erfgoedinventaris of bij de organisator. Onderaan de stadsfiche staan de bronnen voor de getoonde plekken en activiteiten.</p>
       ${sourceGroup('Steden en bezienswaardigheden', [
         [link('Lijst van Belgische steden', 'https://nl.wikipedia.org/wiki/Lijst_van_Belgische_steden') + ' en ' + from('wikidata'), 'Voor de stedenlijst, namen en locaties; Wikidata helpt ook om bezienswaardigheden te vinden.'],
@@ -70,7 +70,7 @@ export function aboutPage(layout) {
       ])}
       ${sourceGroup('Kaarten, fietsroutes en meldingen onderweg', [
         [link('iRail-stations', 'https://docs.irail.be/#stations') + ' (' + link('CC0', 'https://creativecommons.org/publicdomain/zero/1.0/') + ') en ' + link('iRail', 'https://irail.be/'), 'Nabije stations bij het begin en einde van de fietsroute. De treinverbinding zoek je op bij iRail; controleer de fietsvoorwaarden bij NMBS.'],
-        [link('SimpleMaps', 'https://simplemaps.com/gis/country/be') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de vereenvoudigde gewestgrenzen op de overzichtskaart en op de kaart om een vertrekstreek te kiezen.'],
+        [link('SimpleMaps', 'https://simplemaps.com/gis/country/be') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de vereenvoudigde gewestgrenzen op de stedenkaart en bij Mijn bezoeken. De coördinaten zijn afgerond.'],
         [from('osm', 'OpenStreetMap-bijdragers') + ' en ' + link('BRouter', 'https://brouter.de/brouter-web/'), 'OpenStreetMap levert de routekaart en soms openingsuren van bezienswaardigheden. BRouter berekent het traject en levert gegevens over hoogte en wegdek, waar beschikbaar. Wikidata helpt bij suggesties onderweg.'],
         [link('Nationaal Geografisch Instituut · AdminVector', 'https://www.geo.be/catalog/details/fb1e2993-2020-428c-9188-eb5f75e284b9') + ' (' + link('CC BY 4.0', cc) + ')', 'Voor de bewerkte gemeentegrenzen die bepalen door welke stadsgemeenten de fietsroute loopt.'],
         [link('Pin je punt', routeServicesSource.url) + ' en ' + link('ChasseOnWeb', forestNoticeSource.map), 'Bij een gekozen fietsroute zoeken we waar relevant naar Vlaamse fietsvoorzieningen van Toerisme Vlaanderen / OpenStreetMap of Waalse bosmeldingen van de Service public de Wallonie. Een melding is geen bevestiging dat een pad open of dicht is.'],

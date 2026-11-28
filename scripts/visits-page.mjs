@@ -1,3 +1,4 @@
+import { regionBoundaryCredit, sourceSection } from './source-section.mjs';
 import { regions } from '../site/assets/planner-regions.js';
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
@@ -52,7 +53,7 @@ export function visitsPage(layout, cities) {
           <p class="visits-help"><a href="/steden/">Kies een stad</a> om er een plek af te vinken.</p>
         </section>
       </div>
-      <p class="visits-credit">Gewestgrenzen: <a href="https://simplemaps.com/gis/country/be">SimpleMaps</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>). Coördinaten afgerond voor de kaart.</p>
+      ${sourceSection(`<p>${regionBoundaryCredit}</p><p>Steden en locaties: <a href="https://www.wikidata.org/">Wikidata</a>.</p>`)}
     </main>`,
   });
 }

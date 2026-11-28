@@ -29,7 +29,7 @@ async function checkFooterMapCredit(page) {
   const sourceUrl = 'https://simplemaps.com/gis/country/be';
   assert.equal(await page.locator('.directory-map a[href="' + sourceUrl + '"]').count(), 0);
   assert.equal(await page.locator('a[href="' + sourceUrl + '"]').count(), 1);
-  const credit = page.getByRole('region', { name: 'Kaartbron' });
+  const credit = page.getByRole('region', { name: 'Bronnen', exact: true });
   assert.ok(await credit.isVisible());
   assert.ok(await credit.evaluate(el => el === el.parentElement.lastElementChild &&
     el.parentElement.nextElementSibling?.matches('footer') &&
@@ -37,7 +37,7 @@ async function checkFooterMapCredit(page) {
   assert.equal(await credit.getByRole('link', { name: 'SimpleMaps' }).getAttribute('href'), sourceUrl);
   assert.equal(await credit.getByRole('link', { name: 'CC BY 4.0' }).getAttribute('href'),
     'https://creativecommons.org/licenses/by/4.0/');
-  assert.match(await credit.innerText(), /coördinaten zijn afgerond/u);
+  assert.match(await credit.innerText(), /coördinaten afgerond/iu);
 }
 try {
   await Promise.race([once(server.stdout, 'data'), once(server, 'exit').then(code => assert.fail('Preview exited: ' + code))]);

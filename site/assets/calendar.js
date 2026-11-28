@@ -1,5 +1,6 @@
+import { creditLinks, liveCityCredit, staticCityCredit } from './city-credits.js';
 import { sitePath } from './site-paths.js';
-import { addCalendarDays, compact, getJson, localToday, visitorUrl, sources } from './sources.js';
+import { addCalendarDays, compact, getJson, localToday, sources } from './sources.js';
 import { calendarDay, calendarEvent, calendarMonth, dayAgenda, eventTime, eventsByDay, firstMonth, labelDay, labelMonth, lastMonth,
   mergeCalendarEvents, monthDays, moveMonth, scopeDates } from './calendar-core.js';
 import { fetchCalendarMonth, liveCalendarSpan } from './calendar-live.js';
@@ -13,6 +14,11 @@ const node = (tag, className = '', content = '') => {
 };
 const addOption = (field, value, name) => field.append(new Option(name, value));
 const shortDay = new Intl.DateTimeFormat('nl-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function calendarCredit(source) {
+  const credit = liveCityCredit(source);
+  return credit?.visitorHref ? { ...credit, href: credit.visitorHref } : credit;
+}
 
 function eventCard(item, cities, selectedDay, month) {
   const article = node('article', 'calendar-event');
@@ -40,24 +46,6 @@ function eventCard(item, cities, selectedDay, month) {
 
   const footer = node('p', 'calendar-event-footer');
   footer.append(node('span', 'calendar-category', item.category));
-  const provider = Object.hasOwn(sources, item.source) ? sources[item.source] : null;
-  const sourceLink = provider?.visitorHref ?? provider?.href ?? visitorUrl(item.source);
-  if (sourceLink) {
-    const source = node('a', 'calendar-event-source', provider?.label ?? 'Bron bij de activiteit');
-    source.href = sourceLink;
-    footer.append(source);
-    if (provider?.license) {
-      const licence = node('a', 'calendar-event-source', provider.licenseLabel ?? (provider.license.includes('/by/4.0/') ? 'CC BY 4.0'
-        : provider.license.includes('/zero/') ? 'CC0' : 'Licentie'));
-      licence.href = provider.license;
-      footer.append(licence);
-    }
-    if (item.sourceUpdated) {
-      const updated = node('time', 'calendar-event-source', 'Bron bijgewerkt op ' + item.sourceUpdated.split('-').reverse().join('/'));
-      updated.dateTime = item.sourceUpdated;
-      footer.append(updated);
-    }
-  }
   body.append(footer);
   article.append(dateLabel, body);
   return article;
@@ -88,7 +76,13 @@ async function start() {
   if (!cities.length) throw new Error('Geen steden in kalendergegevens');
   const byCity = Object.fromEntries(cities.map((city) => [city.slug, city]));
   const regions = [...new Set(cities.map(({ region }) => region))];
-  const known = data.events.map((item) => Object.hasOwn(byCity, item?.city) && calendarEvent(item, item.city)).filter(Boolean);
+  const localCredits = new Map();
+  const known = data.events.map((item) => {
+    if (!Object.hasOwn(byCity, item?.city)) return null;
+    const event = calendarEvent(item, item.city);
+    if (event?.id) localCredits.set(event.city + ':' + event.id, staticCityCredit(item.source));
+    return event;
+  }).filter(Boolean);
   const today = localToday();
   const search = new URLSearchParams(location.search);
   const requestedCity = byCity[search.get('stad')];
@@ -202,17 +196,38 @@ async function start() {
     more.hidden = selection.length <= agendaLimit;
     more.textContent = `Toon meer (${Math.max(0, selection.length - agendaLimit)})`;
     const sourceList = find('calendar-sources');
-    const sourceItems = [];
-    for (const { source, count } of live.coverage) {
-      if (!(count > 0) || !Object.hasOwn(sources, source)) continue;
-      const { label, href, visitorHref, attribution } = sources[source];
+    const dates = new Map();
+    const credits = creditLinks(shown.flatMap(item => {
+      const provider = calendarCredit(item.source);
+      const label = provider?.attribution ?? provider?.group ?? provider?.label;
+      if (label && item.sourceUpdated && item.sourceUpdated > (dates.get(label) ?? '')) {
+        dates.set(label, item.sourceUpdated);
+      }
+      return [provider, localCredits.get(item.city + ':' + item.id) ?? staticCityCredit(item.source)];
+    }));
+    const sourceItems = credits.map(({ label, href, references, terms }, index) => {
       const item = node('li');
-      const link = node('a', '', label);
-      link.href = visitorHref ?? href;
-      item.append(link);
-      if (attribution) item.append(' · ' + attribution);
-      sourceItems.push(item);
-    }
+      if (href) {
+        const link = node('a', '', label);
+        link.href = href;
+        item.append(link);
+      } else item.append(label);
+      for (const credit of references) item.append(' · ', credit);
+      for (const term of terms) {
+        const link = node('a', '', term.label);
+        link.href = term.href;
+        if (term.type === 'license') link.rel = 'license';
+        item.append(' · ', link);
+      }
+      const updated = dates.get(label);
+      if (updated) {
+        const time = node('time', '', updated.split('-').reverse().join('/'));
+        time.dateTime = updated;
+        item.append(' · laatst bijgewerkt: ', time);
+      }
+      if (index < credits.length - 1) item.append(', ');
+      return item;
+    });
     sourceList.replaceChildren(...sourceItems);
     sourceList.hidden = !sourceItems.length;
   }

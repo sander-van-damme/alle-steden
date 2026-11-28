@@ -1,3 +1,5 @@
+import { routeServicesSource } from '../site/assets/route-services.js';
+import { allSourcesLink, regionBoundaryCredit, sourceSection } from './source-section.mjs';
 import { calendarMain, calendarHead } from './calendar-template.mjs';
 import { cityDirectoryMap } from './city-directory-map.mjs';
 import { routeCityBoundaryCredit } from '../site/assets/route-city-passages.js';
@@ -71,7 +73,7 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
     </a></li>`).join('')}</ul>
     <a class="planner-featured-more" href="/steden/">Bekijk alle steden ${arrow}</a>
   </section>` : '';
-  const boundaryCredit = featuredCities.length ? ` <a href="${routeCityBoundaryCredit.href}">${routeCityBoundaryCredit.label}</a> (<a href="${routeCityBoundaryCredit.license}" rel="license">CC BY 4.0</a>),` : '';
+  const boundaryCredit = ` <a href="${routeCityBoundaryCredit.href}">${routeCityBoundaryCredit.label}</a> (<a href="${routeCityBoundaryCredit.license}" rel="license">CC BY 4.0</a>),`;
   const cityOptions = [...cities].sort((a,b)=>a.name.localeCompare(b.name,'nl-BE'))
     .map(city => `<option value="${escapeHtml(city.name)}"></option>`).join('');
   return layout({
@@ -183,10 +185,7 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
         <div id="planner-itinerary-result"></div>
       </section>
       ${featured}
-      <section class="directory-credits planner-credits" aria-labelledby="planner-credits-title">
-        <h2 id="planner-credits-title">Bronnen</h2>
-        <p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>, <a href="https://brouter.de/brouter-web/">BRouter</a>, <a href="https://www.wikidata.org/">Wikidata</a>, <a href="https://docs.irail.be/#stations">iRail</a>, <a href="https://opendata.bosa.be/index.nl.html">BeSt / FOD BOSA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>), <a href="https://www.chasseonweb.be/">ChasseOnWeb</a>, <a href="https://ravel.wallonie.be/">RAVeL</a> (SPW · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>),${boundaryCredit} <a href="/over/">alle gebruikte databronnen</a>.</p>
-      </section>
+      ${sourceSection(`<p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>, <a href="https://brouter.de/brouter-web/">BRouter</a>, <a href="https://www.wikidata.org/">Wikidata</a>, <a href="https://docs.irail.be/#stations">iRail</a>, <a href="https://opendata.bosa.be/index.nl.html">BeSt / FOD BOSA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>), <a href="https://www.chasseonweb.be/">ChasseOnWeb</a>, <a href="https://ravel.wallonie.be/">RAVeL</a> (SPW · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>),${boundaryCredit} <a href="${routeServicesSource.url}">Pin je punt · Toerisme Vlaanderen</a>. ${allSourcesLink}.</p>`)}
     </main>`,
   });
 }
@@ -233,10 +232,7 @@ export function indexPage(cities) {
         <div><h2>De Graslei in Gent</h2><p>Historische gevels aan de Leie.</p>
         <a href="/steden/gent/">Naar de stadsfiche van Gent ${arrow}</a></div>
       </aside>
-      <section class="directory-credits" aria-labelledby="directory-credits-title">
-        <h2 id="directory-credits-title">Kaartbron</h2>
-        <p>Gewestgrenzen: <a href="https://simplemaps.com/gis/country/be">SimpleMaps</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>). De coördinaten zijn afgerond voor deze kaart.</p>
-      </section>
+      ${sourceSection(`<p>${regionBoundaryCredit}</p><p>Steden en locaties: <a href="https://www.wikidata.org/">Wikidata</a>. Foto van de Graslei: <a href="https://commons.wikimedia.org/wiki/File:The_Graslei,_Gent.jpg">Poliphilo</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0</a>).</p>`)}
     </main>`,
   });
 }
@@ -272,10 +268,9 @@ function cityCredits(items) {
   const markup = creditLinks(items.map(({ source }) => staticCityCredit(source))).map(({ label, href, references, terms }, index, all) =>
     `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${references.map((credit) => ' · ' + escapeHtml(credit)).join('')}${terms
       .map((term) => ` · <a href="${escapeHtml(term.href)}">${escapeHtml(term.label)}</a>`).join('')}${index < all.length - 1 ? ', ' : ''}</li>`).join('');
-  return `<section class="city-credits" aria-labelledby="city-credits-title" data-city-credits${markup ? '' : ' hidden'}>
-    <h2 id="city-credits-title">Bronnen</h2>
-    <ul role="list" data-credit-items>${markup}</ul>
-  </section>`;
+  return sourceSection(`<ul role="list" data-credit-items>${markup}</ul>`, {
+    attributes: ' data-city-credits' + (markup ? '' : ' hidden'),
+  });
 }
 
 function entryList(title, intro, kind, items, linkIds) {

@@ -171,8 +171,8 @@ async function verifyAutomaticNotices(context,label) {
       assert.equal(await host.getByRole('link').count(),0);
       await activate(forestRow);
       await activate(ravelRow);
-      assert.equal(await host.getByRole('link',{name:'ChasseOnWeb'}).count(),1);
-      assert.equal(await host.getByRole('link',{name:'RAVeL'}).count(),1);
+      assert.equal(await host.getByRole('link',{name:'Bekijk de officiële jachtkaart',exact:true}).count(),1);
+      assert.equal(await host.getByRole('link',{name:'Bekijk alle RAVeL-meldingen',exact:true}).count(),1);
       assert.doesNotMatch(await host.innerText(),/veilig|route is open|geen meldingen/u);
     });
     mode='mixed';
