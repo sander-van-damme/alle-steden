@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { visitsPage } from '../scripts/visits-page.mjs';
-import { layout } from '../scripts/pages.mjs';
+import { visitsRedirect } from '../scripts/visits-page.mjs';
+import { indexPage, layout } from '../scripts/pages.mjs';
 import { visitStorageKey } from '../site/assets/visits-store.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
@@ -21,7 +21,7 @@ const city = layout({ title:'Gent', script:assets,main:`<main id="inhoud" class=
   <section data-live-events><ul class="entry-list"><li data-item-id="event"><h3>Concert</h3></li></ul></section></main>` });
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url,'http://localhost');
-  const pages = new Map([['/',home], ['/steden/gent/',city], ['/mijn-bezoeken/',visitsPage(layout,catalog)]]);
+  const pages = new Map([['/',home], ['/steden/gent/',city], ['/steden/',indexPage(catalog)], ['/mijn-bezoeken/',visitsRedirect()]]);
   if (pages.has(pathname)) { response.writeHead(200,{ 'Content-Type':'text/html; charset=utf-8' }).end(pages.get(pathname)); return; }
   if (/^\/assets\/[a-z.-]+\.(css|js)$/.test(pathname)) {
     const asset = await readFile(new URL('../site' + pathname, import.meta.url)).catch(() => null);
@@ -59,23 +59,43 @@ try {
     });
     await page.getByRole('button',{ name:'Park als bezocht markeren' }).click();
 
+    const legacy = JSON.parse(await page.evaluate(key => localStorage.getItem(key),visitStorageKey));
+    assert.deepEqual(legacy.cities,[{slug:'gent',name:'Gent'}]);
+    assert.equal(legacy.places.length,2);
     await page.goto(base + '/mijn-bezoeken/');
-    await page.getByText('1 stad',{ exact:true }).waitFor();
-    assert.equal(await page.getByText('2 plekken',{ exact:true }).count(),1);
-    assert.equal(await page.locator('[data-visit-pin][data-visited]').count(),1);
-    assert.equal(await page.locator('[data-visit-pin=gent]').getAttribute('data-visited'),'');
-    assert.equal(await page.getByRole('link',{name:'Park',exact:true}).getAttribute('href'),'/steden/gent/#bron-test-Q124');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+    await page.waitForURL(base + '/steden/');
+    assert.equal(await page.getByRole('navigation',{name:'Hoofdnavigatie'}).getByRole('link',{name:'Mijn bezoeken'}).count(),0);
+    const row=page.locator('[data-city-slug="gent"]');
+    const mark=row.getByRole('button',{name:'Gent als bezocht markeren'});
+    const cityLink=row.getByRole('link',{name:/^Gent/});
+    const pin=page.locator('[data-city-pin="gent"]');
+    await mark.waitFor();
+    assert.equal(await mark.getAttribute('aria-pressed'),'true');
+    assert.equal(await mark.innerText(),'✓');
+    const hit=await mark.boundingBox();
+    assert.ok(hit.width>=44 && hit.height>=44 && (await cityLink.boundingBox()).x < hit.x);
+    assert.equal(await pin.getAttribute('data-visit-marked'),'');
+    assert.match(await pin.getAttribute('aria-label'),/Gent \(bezocht\)/);
+    assert.ok(await pin.locator('.directory-pin-tick').isVisible());
+    if (width < 500) await mark.tap(); else await mark.press('Enter');
+    assert.equal(page.url(),base+'/steden/');
+    assert.equal(await mark.getAttribute('aria-pressed'),'false');
+    assert.equal(await mark.innerText(),'+');
+    assert.equal(await pin.locator('.directory-pin-tick').isVisible(),false);
+    const saved=JSON.parse(await page.evaluate(key=>localStorage.getItem(key),visitStorageKey));
+    assert.deepEqual(saved.cities,[]);
+    assert.deepEqual(saved.places,legacy.places);
     await page.reload();
-    const remove = page.getByRole('button',{name:'Verwijder Gent uit mijn bezoeken'});
-    await remove.press('Enter');
-    assert.equal(await page.getByText('Nog geen steden afgevinkt.').count(),1);
-    assert.equal(await page.getByText('2 plekken',{ exact:true }).count(),1);
-    assert.equal(await page.locator('[data-visit-pin][data-visited]').count(),0);
-    assert.equal(await page.locator(':focus').getAttribute('id'),'visits-city-picker');
-    await page.getByLabel('Voeg een bezochte stad toe').selectOption('aalst');
-    await page.getByRole('button',{name:'Voeg toe'}).click();
-    assert.equal(await page.locator('[data-visit-pin=aalst]').getAttribute('data-visited'),'');
+    assert.equal(await mark.getAttribute('aria-pressed'),'false');
+    await cityLink.click(); await page.waitForURL(base+'/steden/gent/');
+    assert.equal(await cityMark.getAttribute('aria-pressed'),'false');
+    await cityMark.press('Enter');
+    assert.equal(await cityMark.innerText(),'✓');
+    assert.equal(await museum.getAttribute('aria-pressed'),'true');
+    await page.goto(base+'/steden/');
+    assert.equal(await mark.getAttribute('aria-pressed'),'true');
+    assert.ok(await pin.locator('.directory-pin-tick').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
     assert.ok(network.every(([method,url]) => method === 'GET' && url.startsWith(base + '/')), JSON.stringify(network));
     assert.deepEqual(errors,[]);
     await context.close();
@@ -96,5 +116,5 @@ try {
   await quota.getByText(/Je browser kan bezoeken nu niet bewaren/).waitFor();
   assert.equal(await quota.evaluate((key) => localStorage.getItem(key),visitStorageKey),null);
   assert.equal(await quota.getByRole('button',{name:'Gent als bezocht markeren'}).getAttribute('aria-pressed'),'false');
-  console.log('Mijn bezoeken in Chromium: overview, actual places, visit map, persistence, removal, browser-only storage, no horizontal overflow, blocked and full storage.');
+  console.log('Visited cities and places in Chromium: legacy redirect, same overview and city states, map symbols, no data lost, blocked and full storage.');
 } finally { await browser.close(); server.close(); }

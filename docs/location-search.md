@@ -1,6 +1,6 @@
 # Locaties zoeken
 
-Steden en Kalender delen één zoekveld. Streken komen eerst, gevolgd door steden, provincies en het Brussels Hoofdstedelijk Gewest. Brussel is geen provincie. Je kunt zoeken met varianten zoals Gand, Liège en Hainaut. Meerdere gekozen locaties worden samengenomen zonder dubbele steden. De planner houdt afzonderlijke vertrek- en eindsteden.
+Kalender heeft één zoekveld. Op de pagina Steden staan alleen de kaart en de alfabetische lijst. Streken komen eerst, gevolgd door steden, provincies en het Brussels Hoofdstedelijk Gewest. Brussel is geen provincie. Je kunt zoeken met varianten zoals Gand, Liège en Hainaut. Meerdere gekozen locaties worden samengenomen zonder dubbele steden. De planner houdt afzonderlijke vertrek- en eindsteden.
 
 De streekfilter is een **selectie**, geen officiële provinciegrens of volledige lijst voor België. De namen verwijzen naar overlappende publieksgebieden van deze bronnen; enkel steden in de gids komen in aanmerking.
 

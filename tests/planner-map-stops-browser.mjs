@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { activate, build, chosenDate, cityEntry, desktop, downloadGpx, loc, near, openAdvanced, phone,
-  points, selected, setRange, wirePage, withPlanner, chooseEnd } from './planner-browser-support.mjs';
+  points, selected, setTarget, wirePage, withPlanner, chooseEnd, chooseDate, refine } from './planner-browser-support.mjs';
 
 const name = 'Testpark langs de route';
 // Deliberately off the simulated track, but within the route corridor. The
@@ -34,14 +34,15 @@ await withPlanner(process.env.PLANNER_MAP_STOPS_PORT ?? 4489, async (browser, or
       services: () => ({ empty: true }),
     });
     await cityEntry(page, origin);
-    await openAdvanced(page);
-    await page.locator(loc.date).fill(chosenDate);
+
+    await chooseDate(page,chosenDate);
     await chooseEnd(page,'ninove');
-    await page.getByRole('checkbox', { name: /Musea/i }).uncheck();
-    await setRange(page, 25, 45);
+      await setTarget(page,35);
     await build(page);
 
     const trip = selected(page);
+    await trip.waitFor({timeout:45000}); await openAdvanced(page);
+    await page.getByRole('checkbox',{name:/Musea/i}).uncheck(); await refine(page);
     await trip.waitFor({ timeout: 45_000 });
     const map = trip.locator('.route-view');
     const pin = map.locator(optionalPin);
@@ -187,10 +188,10 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
       }]}});
     });
     await cityEntry(page,origin,'brussel');
-    await openAdvanced(page);
-    await page.locator(loc.date).fill(chosenDate);
+
+    await chooseDate(page,chosenDate);
     await chooseEnd(page,'vilvoorde');
-    await setRange(page,15,35);
+    await setTarget(page,25);
     await build(page);
     const services=selected(page).locator(loc.service);
     await services.getByText('1 toilet · 1 fietsvoorziening langs de route',{exact:true}).waitFor({timeout:25_000});
@@ -204,7 +205,7 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     assert.equal(await services.getByText('Gastplaats').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),layout.viewport.width);
     assert.equal(waterCalls,0);
-    await page.locator(loc.date).fill('2027-04-10');
+    await chooseDate(page,'2027-04-10');
     await build(page);
     await services.getByText(/1 drinkwaterpunt langs de route/).waitFor({timeout:25_000});
     await selected(page).locator('.route-pin-service-water').first().waitFor();
@@ -212,11 +213,17 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     await activate(page,services.locator('summary'));
     assert.ok(await services.getByRole('link',{name:'Watertappunt Grétry'}).isVisible());
     assert.equal(waterCalls,1);
+    const credits=await page.locator('#planner-credits li:visible > a:first-child').allTextContents();
+    assert.deepEqual(credits,credits.toSorted((a,b)=>a.localeCompare(b,'nl-BE')));
+    assert.ok(credits.some(label=>label.includes('Openbare toiletten')));
+    assert.ok(credits.some(label=>label.includes('Fietspompen')));
+    assert.ok(credits.some(label=>label.includes('Openbare drinkwaterpunten')));
     await cityEntry(page,origin);
-    await openAdvanced(page);
-    await page.locator(loc.date).fill('2027-04-10');
+    assert.equal(await page.locator('#planner-credits li[data-facility-credit]:visible').count(),0);
+
+    await chooseDate(page,'2027-04-10');
     await chooseEnd(page,'lessen');
-    await setRange(page,15,35);
+    await setTarget(page,25);
     await build(page);
     await selected(page).locator(loc.cities).waitFor({timeout:20_000});
     assert.equal(calls,1);

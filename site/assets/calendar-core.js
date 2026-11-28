@@ -155,7 +155,7 @@ export function eventsByDay(items, days) {
 }
 
 // Keep the catalog order within each group. Put the starts relevant to the
-// chosen day ahead of ongoing events before the agenda is paginated.
+// chosen day ahead of ongoing events in the default agenda order.
 export function dayAgenda(items, day) {
   const starts = [], ongoing = [];
   for (const item of items) {

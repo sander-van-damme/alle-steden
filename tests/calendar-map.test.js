@@ -26,10 +26,8 @@ test('nearby pins split hit targets without masking each other', () => {
   assert.equal(Math.min(...pinTarget(right.center, entries, 33).map(([x]) => x)), 110);
 });
 
-test('calendar map reuses Belgian regions and keeps SimpleMaps credit out of the interactive content', () => {
+test('calendar does not include a map, its credits, or a site-wide source link', () => {
   const html = calendarMain({ cities:[], events:[] });
-  assert.equal((html.match(/class="calendar-map-land"/g)??[]).length, 3);
-  assert.doesNotMatch(html, /openstreetmap|tile\.openstreetmap/i);
-  assert.equal((html.match(/SimpleMaps/g)??[]).length, 1);
-  assert.match(html, /<h2 id="bronnen">Bronnen<\/h2>[\s\S]+SimpleMaps[\s\S]+CC BY 4\.0[\s\S]+Coördinaten afgerond/);
+  assert.doesNotMatch(html, /calendar-map|SimpleMaps|openstreetmap|Alle databronnen/i);
+  assert.match(html, /<h2 id="bronnen">Bronnen<\/h2>/);
 });

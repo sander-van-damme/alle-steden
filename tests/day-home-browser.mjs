@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { withPlanner, desktop, phone, wirePage, gotoPlanner, build, loc, selected, chooseEnd, downloadGpx } from './planner-browser-support.mjs';
+import { withPlanner, desktop, phone, wirePage, gotoPlanner, build, loc, selected, chooseEnd, chooseStart, chooseDate, setTarget, proceed, back, activate, downloadGpx } from './planner-browser-support.mjs';
 
 await withPlanner(4219,async(browser,origin)=>{
   for(const device of [desktop,phone]){
@@ -46,43 +46,56 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.ok(await page.getByRole('region',{name:'Bronnen'}).getByRole('link',{name:/NGI/}).isVisible());
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(240, 243, 233)');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),device.viewport.width);
-    await page.locator(loc.start).fill('Ath');
-    await chooseEnd(page,'Lessines');
-    await page.getByLabel('Vanwaar vertrek je?').fill('Botermarkt 1, 9000');
-    assert.deepEqual(addresses,[]);
+    const searches=[];
+    const originField=page.getByRole('combobox',{name:'Vanwaar vertrek je?'});
+    await page.route('https://gisco-services.ec.europa.eu/addressapi/search?**',route=>{
+      searches.push(route.request());
+      return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{results:[
+        {L0:'BE',TF:'BOTERMARKT',LD:'1',PC:'9000',L2:'GENT',XY:[3.72529,51.05449]},
+        {L0:'NL',TF:'BOTERMARKT',LD:'1',PC:'9000',L2:'Anders',XY:[3.71,51.05]},
+      ]}});
+    });
+    await originField.fill('Botermarkt 1 G');
+    const suggestion=page.getByRole('option',{name:/Botermarkt 1, 9000 Gent/});
+    await suggestion.waitFor();
     assert.ok(await page.locator('#itinerary-location-note').isVisible());
+    assert.equal(await page.getByRole('option',{name:/Anders/}).count(),0);
+    await activate(page,suggestion);
+    assert.equal(await originField.inputValue(),'Botermarkt 1, 9000 Gent');
+    await proceed(page); await chooseStart(page,'Ath'); await chooseEnd(page,'Lessines'); await setTarget(page,20);
     await build(page);
     await selected(page).waitFor({timeout:45000});
-    assert.equal(addresses.length,1);
-    assert.equal(new URL(addresses[0]).searchParams.get('streetName'),'Botermarkt');
-    assert.equal(new URL(page.url()).pathname,'/');
+    assert.equal(addresses.length,0);
+    assert.ok(searches.length>=1);
+    assert.equal(searches[0].headers().referer,undefined);
     const track=await downloadGpx(page);
     assert.doesNotMatch(track.xml,/Botermarkt|3\.72529|51\.05449/);
     assert.equal(await page.evaluate(()=>localStorage.length),0);
+    assert.equal(new URL(page.url()).pathname,'/');
     addressAvailable=false;
+    await back(page); await originField.fill('Botermarkt 1, 9000'); await proceed(page);
     await build(page);
     await selected(page).getByText(/Hieronder staat alleen je route/).waitFor();
-    await page.getByRole('button',{name:'Gebruik mijn locatie'}).click();
-    await page.getByText('Locatie klaar voor deze rit.').waitFor();
-    assert.equal(await page.locator('#itinerary-address-note').isVisible(),false);
+    assert.equal(addresses.length,1);
+    await back(page); await originField.fill('');
+    await activate(page,page.getByRole('option',{name:'Gebruik mijn huidige locatie'}));
+    await page.waitForFunction(()=>document.querySelector('#itinerary-origin').value==='Je huidige locatie');
     const before=addresses.length;
+    await proceed(page);
     assert.ok(!await page.locator('#itinerary-departure').isVisible());
-    await page.locator(loc.date).fill('2026-11-28');
+    await chooseDate(page,'2026-11-28');
     assert.ok(await page.locator('#itinerary-departure').isVisible());
     await build(page);
     await selected(page).waitFor({timeout:45000});
     assert.equal(addresses.length,before);
-    await page.getByRole('button',{name:'Locatie vergeten'}).click();
-    assert.equal(await page.locator('#itinerary-location-note').isVisible(),false);
     assert.deepEqual(calls.errors,[]);
-    await page.getByRole('navigation',{name:'Hoofdnavigatie'}).getByRole('link',{name:'Mijn bezoeken'}).click();
-    await page.getByRole('heading',{name:'Mijn bezoeken',exact:true}).waitFor();
-    await page.getByLabel('Voeg een bezochte stad toe').selectOption('aat');
-    await page.getByRole('button',{name:'Voeg toe'}).click();
-    await page.locator('[data-visit-pin=aat][data-visited]').waitFor();
+    await page.getByRole('navigation',{name:'Hoofdnavigatie'}).getByRole('link',{name:'Steden'}).click();
+    await page.getByRole('heading',{name:'Steden van België',exact:true}).waitFor();
+    await activate(page,page.getByRole('button',{name:'Aat als bezocht markeren',exact:true}));
+    await page.locator('[data-city-pin=aat][data-visit-marked]').waitFor();
     await page.reload();
-    await page.locator('[data-visit-pin=aat][data-visited]').waitFor();
+    await page.locator('[data-city-pin=aat][data-visit-marked]').waitFor();
     await context.close();
   }
 });
-console.log('Homepage, disclosed address and optional device location, GPX with no private origin, and browser-only profile on desktop and mobile.');
+console.log('Homepage, disclosed address and optional device location, GPX with no private origin, and city visit persistence on desktop and mobile.');

@@ -72,20 +72,15 @@ try {
   desktop.on('pageerror', (error) => errors.push(error.message));
   await fixture(desktop);
   await desktop.goto(base+'/steden/');
-  assert.deepEqual(await desktop.locator('.top nav a').allTextContents(), ['Planner', 'Steden', 'Kalender', 'Mijn bezoeken']);
+  assert.deepEqual(await desktop.locator('.top nav a').allTextContents(), ['Planner', 'Steden', 'Kalender']);
   assert.equal(await desktop.locator('footer a[href*="github.com"]').count(), 0);
   await desktop.keyboard.press('Tab');
   assert.equal(await desktop.locator(':focus').innerText(), 'Naar de inhoud');
   assert.equal(await desktop.getByRole('heading', { level: 1 }).innerText(), 'Steden van België');
-  const query = desktop.locator('#query');
-  assert.ok((await query.boundingBox()).y < 250, 'The city search starts in the first viewport.');
-  assert.ok((await desktop.locator('.directory-map-svg').boundingBox()).y < 390, 'The map does not compete with a photo header.');
-  await query.fill('niets-geen-stad');
-  assert.equal(await desktop.locator('.city-card:visible').count(), 0);
-  assert.ok(await desktop.locator('#empty').isVisible());
-  await query.fill('gand');
-  assert.equal(await desktop.locator('.city-card:visible').count(), 1);
-  const gent = desktop.locator('.city-card:visible a');
+  assert.equal(await desktop.getByRole('searchbox').count(), 0);
+  assert.ok((await desktop.locator('.directory-map-svg').boundingBox()).y < 260, 'The map starts near the title.');
+  assert.equal(await desktop.locator('.city-card:visible').count(), 138);
+  const gent = desktop.locator('.city-card[data-city-slug="gent"] > a');
   await gent.press('Enter');
   await desktop.waitForURL(base + city);
   await desktop.getByRole('heading', { name: 'Live proefmuseum' }).waitFor();
@@ -120,9 +115,8 @@ try {
   await mobile.goto(base+'/steden/');
   for (const width of [320, 390]) {
     await mobile.setViewportSize({ width, height: 844 });
-    await mobile.locator('#query:visible').waitFor();
-    assert.ok((await mobile.locator('#query').boundingBox()).y < 275);
-    assert.ok((await mobile.locator('.directory-map-svg').boundingBox()).y < 370);
+    assert.equal(await mobile.getByRole('searchbox').count(), 0);
+    assert.ok((await mobile.locator('.directory-map-svg').boundingBox()).y < 240);
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), width);
     assert.ok(await mobile.getByRole('link', { name: 'Planner', exact:true }).isVisible());
   }

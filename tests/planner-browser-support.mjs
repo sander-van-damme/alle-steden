@@ -10,9 +10,9 @@ const today = '2026-11-26';
 export const chosenDate = '2026-11-28';
 export const desktop = { viewport:{width:1440,height:900}, locale:'nl-BE' };
 export const phone = { viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,locale:'nl-BE' };
-export const loc = {form:'#planner-itinerary-form',start:'#itinerary-start',min:'#itinerary-min-km',max:'#itinerary-max-km',
-  type:'.itinerary-finish',build:'#itinerary-build',advanced:'#itinerary-advanced',date:'#itinerary-date',
-  end:'#itinerary-end',budget:'#itinerary-stop-budget',status:'#planner-itinerary-status',
+export const loc = {form:'#planner-itinerary-form',start:'#itinerary-start',target:'#itinerary-target-km',
+  type:'#itinerary-finish',build:'#itinerary-build',advanced:'#itinerary-advanced',date:'#itinerary-date',
+  end:'#itinerary-end',status:'#planner-itinerary-status',
   trip:'[data-itinerary-trip]',km:'[data-itinerary-km]',cities:'[data-itinerary-cities]',stops:'[data-itinerary-stops]',
   choice:'[data-distance-route-choice]',poi:'[data-itinerary-pois]',service:'[data-itinerary-services]'};
 export async function withPlanner(port, run) {
@@ -34,7 +34,7 @@ export async function withPlanner(port, run) {
 }
 export async function gotoPlanner(page,origin,path='/planner/') {
   const response=await page.goto(origin+path); assert.equal(response.status(),200);
-  await page.locator(loc.build+':enabled').waitFor();
+  await page.locator(loc.build+':enabled').waitFor({state:'attached'});
 }
 export async function activate(page, item) {
   if(page.viewportSize()?.width===390) await item.tap(); else await item.click();
@@ -46,34 +46,34 @@ export async function cityEntry(page,origin,slug='aat') {
   assert.equal(target.pathname,'/planner/');
   assert.equal(target.searchParams.get('city'),slug);
   assert.equal(target.searchParams.get('route'),'1');
-  await activate(page,link); await page.locator(loc.build+':enabled').waitFor();
+  await activate(page,link); await page.locator(loc.build+':enabled').waitFor({state:'attached'});
   assert.equal((await page.locator(loc.start).inputValue()).toLowerCase(),slug);
 }
-export async function setRange(page,min,max) {
-  for (const [name,n] of [[loc.max,max],[loc.min,min]]) {
-    const input=page.locator(name);
-    if(await input.getAttribute('type')==='range') {
-      await input.focus(); await input.press('Home');
-      for(let i=0;i<50&&Number(await input.inputValue())<n;i++)await input.press('ArrowRight');
-    } else await input.fill(String(n));
-    assert.equal(Number(await input.inputValue()),n);
-  }
+export async function setTarget(page,km) {
+  await page.locator(loc.target).fill(String(km));
 }
 export async function openAdvanced(page) {
   const controls=page.locator(loc.advanced);
-  if(!await controls.evaluate(el=>el.open)) await controls.locator('summary').click();
+  assert.ok(await controls.isVisible(),'refinements appear after proposals');
+  if(!await controls.evaluate(el=>el.open)) await page.getByRole('button',{name:'Route aanpassen',exact:true}).click();
   return controls;
 }
-export const chooseStart = (page,name)=>page.locator(loc.start).fill(name);
-export async function chooseFinish(page,kind) {
-  const label = page.locator(loc.type+' label').filter({has:page.locator('input[value="'+kind+'"]')});
-  if (!(await label.locator('input').isChecked())) await label.click();
+export async function chooseStart(page,name) {
+  await page.locator('#itinerary-start-choice').selectOption('specific');
+  await page.locator(loc.start).fill(name);
 }
-export async function chooseEnd(page,name) {
-  await chooseFinish(page,'specific');
-  await page.locator(loc.end).fill(name);
+export async function chooseDate(page,date){
+  await page.locator('#itinerary-date-choice').selectOption('date');
+  await page.locator(loc.date).fill(date);
 }
-export const build = (page)=>activate(page,page.locator(loc.build));
+export const chooseFinish = (page,kind)=>page.locator(loc.type).selectOption(kind);
+export async function chooseEnd(page,name){
+  await chooseFinish(page,'specific'); await page.locator(loc.end).fill(name);
+}
+export const proceed = page=>activate(page,page.locator('#itinerary-next'));
+export const back = page=>activate(page,page.locator('#itinerary-back'));
+export const build = page=>activate(page,page.locator(loc.build));
+export const refine = page=>activate(page,page.locator('#itinerary-refine-submit'));
 export const selected = (page)=>page.locator(loc.trip).first();
 export const parsedKm = async (page)=>Number((await selected(page).locator(loc.km).innerText()).match(/[\d]+(?:[.,]\d+)?/)?.[0].replace(',','.'));
 export async function downloadGpx(page) {

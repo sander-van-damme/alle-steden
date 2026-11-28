@@ -2,11 +2,10 @@ import { creditLinks, liveCityCredit, staticCityCredit } from './city-credits.js
 import { locationFromUrl, locationModel, selectedCitySlugs, writeLocations } from './location-model.js';
 import { installLocationSearch } from './location-search.js';
 import { sitePath } from './site-paths.js';
-import { addCalendarDays, compact, getJson, localToday, sources } from './sources.js';
-import { calendarDay, calendarEvent, calendarMonth, dayAgenda, eventTime, eventsByDay, firstMonth, labelDay, labelMonth, lastMonth,
+import { addCalendarDays, compact, getJson, localToday } from './sources.js';
+import { calendarDay, calendarEvent, calendarMonth, eventTime, eventsByDay, firstMonth, labelDay, labelMonth, lastMonth,
   mergeCalendarEvents, monthDays, moveMonth, scopeDates } from './calendar-core.js';
 import { fetchCalendarMonth, liveCalendarSpan } from './calendar-live.js';
-import { bindCalendarMap } from './calendar-map.js';
 
 const find = (id) => document.getElementById(id);
 const node = (tag, className = '', content = '') => {
@@ -23,9 +22,10 @@ function calendarCredit(source) {
   return credit?.visitorHref ? { ...credit, href: credit.visitorHref } : credit;
 }
 
-function eventCard(item, cities, selectedDay, month, category) {
+function eventCard(item, cities, selectedDay, month, category, distance) {
   const article = node('article', 'calendar-event');
   article.dataset.calendarSource = item.source;
+  article.dataset.calendarKey = JSON.stringify([item.city, item.id, item.name, item.start]);
   const date = item.sessions?.find(({ day }) => day.startsWith(month))?.day ?? item.day;
   const heading = node('h3');
   if (item.url) {
@@ -47,6 +47,10 @@ function eventCard(item, cities, selectedDay, month, category) {
   const details = node('p', 'calendar-event-details');
   const meta = node('span', 'calendar-event-meta');
   meta.append(place, ' · ' + eventTime(item, selectedDay));
+  if (distance !== undefined) {
+    const label = Number.isFinite(distance) ? 'ca. ' + kmLabel.format(distance) + ' km' : 'Afstand onbekend';
+    meta.append(' · ', node('span', 'calendar-event-distance', label));
+  }
   details.append(meta);
   if (!category) details.append(' · ', node('span', 'calendar-category', item.category));
   body.append(heading, details);
@@ -59,22 +63,41 @@ function eventCard(item, cities, selectedDay, month, category) {
   return article;
 }
 
-function statusText(coverage, liveSpan, count, pending, scope) {
-  const quantity = count ? count + (count === 1 ? ' evenement opgenomen.' : ' evenementen opgenomen.')
-    : 'Geen evenementen opgenomen voor deze selectie.';
-  if (pending) return quantity + ' We zoeken naar meer evenementen…' +
-    (coverage.some(({state})=>state==='stale') ? ' Sommige evenementen komen uit een eerdere opname.' : '');
-  if (liveSpan.reason === 'past') return quantity + ' Voor voorbije maanden zie je alleen een selectie.';
-  if (liveSpan.reason === 'future') return quantity + ' Extra evenementen worden tot 120 dagen vooruit getoond.';
-  if (!coverage?.length) return quantity + ' Voor deze selectie zijn geen extra evenementen beschikbaar.';
-  const failed = coverage.filter(({ state }) => state === 'failed').map(({ source }) => sources[source]?.label).filter(Boolean);
-  const stale = coverage.filter(({ state }) => state === 'stale').map(({ source }) => sources[source]?.label).filter(Boolean);
-  const limited = coverage.some(({ state }) => state === 'limited');
-  return quantity + (failed.length ? ' Niet bereikbaar: ' + failed.join(', ') + '.' : '') +
-    (stale.length ? ' Eerder opgehaald: ' + stale.join(', ') + '. Controleer wijzigingen bij de bron.' : '') +
-    (limited ? ' Dit is een selectie. Kies een stad om gerichter te zoeken.' : '') +
-    (liveSpan.limited ? ' Voor enkele dagen in deze maand zie je alleen een selectie.' : '') +
-    (!limited && !scope.city ? ' Niet alle evenementen staan in deze kalender.' : '');
+const eventName = new Intl.Collator('nl-BE', { sensitivity: 'base', numeric: true });
+const kmLabel = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 1 });
+function validPoint(point) {
+  return Number.isFinite(point?.lat) && Math.abs(point.lat) <= 90 &&
+    Number.isFinite(point?.lon) && Math.abs(point.lon) <= 180;
+}
+function distanceTo(point, city) {
+  if (!validPoint(point) || !validPoint(city)) return Infinity;
+  const radians = Math.PI / 180;
+  const dLat = (city.lat - point.lat) * radians, dLon = (city.lon - point.lon) * radians;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(point.lat * radians) * Math.cos(city.lat * radians) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+function timedStartToday(item, day) {
+  const session = item.sessions?.find((candidate) => candidate.day === day && candidate.start.includes('T'));
+  return dateValue(session?.start ?? (item.day === day && !item.allDay ? item.start : ''));
+}
+function dateValue(raw) {
+  return raw?.includes('T') ? Date.parse(raw) : Infinity;
+}
+function orderAgenda(items, distances, day, month) {
+  const byTime = (a, b) => {
+    if (day) {
+      const aTime = timedStartToday(a, day), bTime = timedStartToday(b, day);
+      if (aTime !== bTime) return aTime - bTime;
+      // Starts on this day, including all-day events, come before ongoing events without a start hour.
+      const starts = (item) => item.sessions?.some((session) => session.day === day) ?? item.day === day;
+      if (starts(a) !== starts(b)) return starts(a) ? -1 : 1;
+    }
+    const inMonth = (item) => item.sessions?.find((session) => session.day.startsWith(month))?.start ?? item.start;
+    const aStart = day ? a.start : inMonth(a), bStart = day ? b.start : inMonth(b);
+    return Date.parse(aStart) - Date.parse(bStart) || eventName.compare(a.name, b.name);
+  };
+  return [...items].sort((a, b) => (distances ? distances.get(a.city) - distances.get(b.city) : 0) || byTime(a, b));
 }
 
 async function start() {
@@ -95,7 +118,9 @@ async function start() {
   const locations = locationModel(cities);
   let chosen = locationFromUrl(locations, search);
   let allowed = selectedCitySlugs(locations, chosen);
-  const scope = { region:'', city:'', category:'' };
+  const scope = { region:'', city:'', category:compact(search.get('soort'), 60) };
+  let sort = 'date', position = null, distanceRequest = 0;
+  let locationStatus = '';
   function syncScope() {
     allowed = selectedCitySlugs(locations, chosen);
     const legacy = chosen.find((key)=>key.startsWith('legacy:'));
@@ -109,31 +134,40 @@ async function start() {
   let month = (selectedDay && selectedDay.slice(0, 7)) || (calendarMonth(search.get('maand')) ?? today.slice(0, 7));
   let focusedDay = selectedDay || (month === today.slice(0, 7) ? today : month + '-01');
   let pending = false;
+  let liveUnavailable = false;
   let live = { items: [], coverage: [] };
   let abort;
   let sequence = 0;
   const cache = new Map();
-  const pageSize = 48;
-  let agendaLimit = pageSize;
 
   const categoryControl = find('calendar-category');
   const calendarGrid = find('calendar-grid');
   const interactive = find('calendar-app');
-  const renderMap = bindCalendarMap(find('calendar-map'), cities, (slug) => {
-    const agenda = find('calendar-agenda-title');
-    agenda.tabIndex = -1;
-    agenda.focus();
-    if (scope.city === slug) return;
-    chosen = ['city:' + slug];
-    locationPicker.set(chosen, false);
-    syncScope();
-    updateUrl();
-    void loadLive();
-  });
+  const sortControl = find('calendar-sort-by');
+  const filterToggle = find('calendar-filter-toggle');
+  const sortToggle = find('calendar-sort-toggle');
+  const filters = find('calendar-filters');
+  const sortPanel = find('calendar-sort');
+  const panels = [[filterToggle, filters], [sortToggle, sortPanel]];
+  function openPanel(open = null) {
+    for (const [toggle, panel] of panels) {
+      toggle.setAttribute('aria-expanded', String(panel === open));
+      panel.hidden = panel !== open;
+    }
+  }
+  for (const [toggle, panel] of panels) {
+    toggle.addEventListener('click', () => openPanel(panel.hidden ? panel : null));
+    panel.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      openPanel();
+      toggle.focus();
+    });
+  }
+  sortControl.value = sort;
 
   const updateUrl = () => {
     const url = writeLocations(locations,new URL(location.href),chosen);
-    for (const [param, value] of [['maand', month], ['dag', selectedDay]]) {
+    for (const [param, value] of [['maand', month], ['dag', selectedDay], ['soort', scope.category]]) {
       if (value) url.searchParams.set(param, value);
       else url.searchParams.delete(param);
     }
@@ -195,33 +229,43 @@ async function start() {
 
     find('calendar-clear-day').hidden = !selectedDay;
     find('calendar-agenda-title').textContent = selectedDay ? labelDay(selectedDay) : 'Evenementen deze maand';
-    const selection = selectedDay ? dayAgenda(perDay.get(selectedDay) ?? [], selectedDay) : shown;
-    const singleArea = chosen.length === 1 && /^(?:area|province):/u.test(chosen[0]);
-    renderMap(selection, scope.city, singleArea ? allowed : undefined);
-    find('calendar-status').textContent = statusText(live.coverage, liveCalendarSpan(span, today), selection.length, pending, scope);
+    const matching = selectedDay ? perDay.get(selectedDay) ?? [] : shown;
+    const distances = sort === 'near' && position ? new Map([...new Set(matching.map(({ city }) => city))]
+      .map((slug) => [slug, distanceTo(position, byCity[slug])])) : null;
+    const selection = orderAgenda(matching, distances, selectedDay, month);
+    sortToggle.toggleAttribute('data-active', Boolean(distances));
+    sortToggle.setAttribute('aria-label', distances ? 'Sorteren (dichtstbij)' : 'Sorteren');
+    find('calendar-distance-note').textContent = locationStatus || (distances ? 'Afstand in vogelvlucht tot het stadscentrum.' : '');
+    filterToggle.toggleAttribute('data-active', Boolean(chosen.length || scope.category));
+    filterToggle.setAttribute('aria-label', chosen.length || scope.category ? 'Filteren (actief)' : 'Filteren');
+    const status = find('calendar-status');
     const itemList = find('calendar-events');
+    itemList.setAttribute('aria-busy', String(pending));
+    status.textContent = !selection.length && pending ? 'Evenementen laden…' : '';
     if (selection.length) {
-      itemList.replaceChildren(...selection.slice(0, agendaLimit).map((item) => eventCard(item, byCity, selectedDay, month, scope.category)));
+      // Repeat renders while feeds settle should not lose focus on a link
+      // selected by someone using the results that already appeared.
+      const active = itemList.contains(document.activeElement) ? document.activeElement : null;
+      const activeEvent = active?.closest('.calendar-event');
+      const activeKey = activeEvent?.dataset.calendarKey;
+      const activeHref = active?.getAttribute('href');
+      itemList.replaceChildren(...selection.map((item) => eventCard(item, byCity, selectedDay, month, scope.category, distances?.get(item.city))));
+      if (activeKey && activeHref) {
+        const matchingLink = [...itemList.querySelectorAll('a')].find((link) =>
+          link.getAttribute('href') === activeHref && link.closest('.calendar-event').dataset.calendarKey === activeKey);
+        matchingLink?.focus({ preventScroll:true });
+      }
     } else {
       const panel = node('div', 'calendar-empty');
-      if (!pending) panel.append(node('p', '', selectedDay ? 'Kies een andere dag of bekijk de hele maand.'
-        : 'Kies een andere maand of pas je filters aan.'));
+      if (!pending) panel.append(node('p', '', liveUnavailable ? 'Evenementen konden niet worden opgehaald.'
+        : selectedDay ? 'Geen evenementen gevonden op deze dag.' : 'Geen evenementen gevonden.'));
       itemList.replaceChildren(panel);
     }
 
-    const more = find('calendar-more');
-    more.hidden = selection.length <= agendaLimit;
-    more.textContent = `Toon meer (${Math.max(0, selection.length - agendaLimit)})`;
     const sourceList = find('calendar-sources');
-    const dates = new Map();
-    const credits = creditLinks(shown.flatMap(item => {
-      const provider = calendarCredit(item.source);
-      const label = provider?.attribution ?? provider?.group ?? provider?.label;
-      if (label && item.sourceUpdated && item.sourceUpdated > (dates.get(label) ?? '')) {
-        dates.set(label, item.sourceUpdated);
-      }
-      return [provider, localCredits.get(item.city + ':' + item.id) ?? staticCityCredit(item.source)];
-    }));
+    const credits = creditLinks(selection.flatMap((item) => [
+      calendarCredit(item.source), localCredits.get(item.city + ':' + item.id) ?? staticCityCredit(item.source),
+    ]));
     const sourceItems = credits.map(({ label, href, references, terms }, index) => {
       const item = node('li');
       if (href) {
@@ -236,22 +280,16 @@ async function start() {
         if (term.type === 'license') link.rel = 'license';
         item.append(' · ', link);
       }
-      const updated = dates.get(label);
-      if (updated) {
-        const time = node('time', '', updated.split('-').reverse().join('/'));
-        time.dateTime = updated;
-        item.append(' · laatst bijgewerkt: ', time);
-      }
       if (index < credits.length - 1) item.append(', ');
       return item;
     });
     sourceList.replaceChildren(...sourceItems);
-    sourceList.hidden = !sourceItems.length;
+    sourceList.closest('.page-sources').hidden = !sourceItems.length;
   }
 
   async function loadLive() {
-    agendaLimit = pageSize;
     const token = ++sequence;
+    liveUnavailable = false;
     abort?.abort();
     const span = liveCalendarSpan(monthDays(month), today);
     const key = [span.from, span.through, scope.city, scope.region].join('|');
@@ -283,6 +321,8 @@ async function start() {
         signal:controller.signal,onProgress });
       if (token !== sequence) return;
       live = normalize(result);
+      liveUnavailable = Boolean(live.coverage.length) && live.coverage.every(
+        ({ state }) => state === 'failed' || state === 'unavailable');
       if (!live.coverage.some(({ state }) => state === 'failed' || state === 'stale')) {
         if (cache.size >= 12) cache.delete(cache.keys().next().value);
         cache.set(key, live);
@@ -290,6 +330,7 @@ async function start() {
     } catch {
       if (token !== sequence) return;
       live = empty;
+      liveUnavailable = true;
     }
     pending = false;
     // A settled request must not throw keyboard focus back to the page top.
@@ -301,7 +342,6 @@ async function start() {
     const changed = month !== next;
     month = next;
     selectedDay = day;
-    agendaLimit = pageSize;
     focusedDay = day || month + '-01';
     updateUrl();
     if (changed) void loadLive();
@@ -313,24 +353,44 @@ async function start() {
   const locationPicker = installLocationSearch(find('calendar-filters').querySelector('[data-location-search]'),locations,chosen,(keys)=>{
     chosen = keys;
     syncScope();
-    scope.category = '';
     updateUrl();
     void loadLive();
   });
-  categoryControl.addEventListener('change', () => { scope.category = categoryControl.value; agendaLimit = pageSize; render(); });
-  find('calendar-more').addEventListener('click', () => {
-    const firstNew = agendaLimit;
-    agendaLimit += pageSize;
+  categoryControl.addEventListener('change', () => { scope.category = categoryControl.value; updateUrl(); render(); });
+  sortControl.addEventListener('change', () => {
+    const request = ++distanceRequest;
+    locationStatus = '';
+    if (sortControl.value !== 'near' || position) {
+      sort = sortControl.value;
+      render();
+      return;
+    }
+    const unavailable = () => {
+      if (request !== distanceRequest) return;
+      sortControl.value = sort = 'date';
+      locationStatus = 'Locatie niet beschikbaar. De agenda blijft op tijd gesorteerd.';
+      render();
+    };
+    if (!navigator.geolocation) { unavailable(); return; }
+    locationStatus = 'Locatie bepalen…';
     render();
-    const item = find('calendar-events').children[firstNew];
-    if (item) { item.tabIndex = -1; item.focus({ preventScroll: true }); }
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        if (request !== distanceRequest) return;
+        const point = { lat: coords.latitude, lon: coords.longitude };
+        if (!validPoint(point)) { unavailable(); return; }
+        position = point;
+        sort = 'near';
+        locationStatus = '';
+        render();
+      }, unavailable, { timeout: 8000 });
+    } catch { unavailable(); }
   });
   find('calendar-prev').addEventListener('click', () => selectMonth(moveMonth(month, -1)));
   find('calendar-next').addEventListener('click', () => selectMonth(moveMonth(month, 1)));
   find('calendar-today').addEventListener('click', () => selectMonth(today.slice(0, 7), today));
   find('calendar-clear-day').addEventListener('click', () => {
     selectedDay = '';
-    agendaLimit = pageSize;
     updateUrl();
     render({ focus: true });
   });

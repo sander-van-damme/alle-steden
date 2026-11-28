@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {withPlanner,desktop,phone,loc,cityEntry,openAdvanced,build,selected,parsedKm,downloadGpx,
-  wirePage,points,near,chosenDate,gotoPlanner,setRange,activate, chooseEnd, chooseFinish } from './planner-browser-support.mjs';
+  wirePage,points,near,chosenDate,gotoPlanner,setTarget,activate, chooseEnd, chooseFinish, chooseDate } from './planner-browser-support.mjs';
 const corridor=[points.lessen,points.geraardsbergen,points.ninove];
 const names=['Aat','Lessen','Geraardsbergen','Ninove','Aalst'];
 const live=process.env.LIVE_PLANNER==='1';
@@ -13,8 +13,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     await cityEntry(page,origin);
     assert.equal(await page.locator('[name=cityCount], #planner-city-count').count(),0);
     assert.doesNotMatch(await page.locator(loc.form).innerText(),/Aantal steden|2 steden|3 steden/);
-    assert.equal(await page.locator(loc.min).inputValue(),'15');
-    assert.equal(await page.locator(loc.max).inputValue(),'45');
+    assert.equal(await page.locator(loc.target).inputValue(),'30');
     const boundaryRequests=[];
     if(!live)await page.route('**/assets/city-municipal-boundaries.json',route=>{
       boundaryRequests.push(new URL(route.request().url()));
@@ -22,12 +21,12 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     });
     assert.equal(boundaryRequests.length,0);
     for(const values of [calls.routes,calls.services,calls.pois,calls.notices])assert.equal(values.length,0);
-    await openAdvanced(page);
-    if(!live)await page.locator(loc.date).fill(chosenDate);
+
+    if(!live)await chooseDate(page,chosenDate);
     await chooseEnd(page,'aalst');
-    await build(page);
+    await setTarget(page,live?30:40); await build(page);
     const trip=selected(page); await trip.waitFor({timeout:65_000});
-    const km=await parsedKm(page); assert.ok(km>=15&&km<=45);
+    const km=await parsedKm(page); assert.ok(km>=20&&km<=50);
     const track=await downloadGpx(page);
     // Live BRouter may snap to a nearby street instead of the exact city point.
     const tolerance=live?.004:.0003;
@@ -65,9 +64,9 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
         via.some(p=>near(p,landmark,.0001))?{length:15200}:{length:60000},
       pois:()=>({empty:true}),services:()=>({empty:true})});
     await gotoPlanner(page,origin,'/planner/?city=aat');
-    await openAdvanced(page);
+
     await chooseEnd(page,'lessen');
-    await setRange(page,10,25);
+    await setTarget(page,16);
     await build(page);
     const trip=selected(page); await trip.waitFor({timeout:35000});
     assert.equal(await parsedKm(page),15.2);
@@ -89,7 +88,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     const calls=await wirePage(page,{travel:()=>({length:32_400}),pois:()=>({empty:true}),services:()=>({empty:true})});
     await gotoPlanner(page,origin,'/planner/?city=aat');
     await chooseFinish(page,'loop');
-    await setRange(page,25,40);
+    await setTarget(page,32);
     await build(page);
     await selected(page).waitFor({timeout:35_000});
     assert.equal(await parsedKm(page),32.4);

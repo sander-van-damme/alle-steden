@@ -68,10 +68,15 @@ async function install(page, { fails = false, pauseGent = null, pauseIdeas = nul
     return route.fulfill({json:data, headers:{'Access-Control-Allow-Origin':'*'} });
   });
 }
-const loaded = (page) => page.waitForFunction(() => {
-  const el = document.getElementById('calendar-status');
-  return el?.textContent && !el.textContent.includes('We zoeken naar meer evenementen');
-});
+const loaded = (page) => page.locator('#calendar-events[aria-busy="false"]').waitFor();
+async function openFilters(page) {
+  const toggle = page.locator('#calendar-filter-toggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+}
+async function selectCategory(page, value) {
+  await openFilters(page);
+  await page.locator('#calendar-category').selectOption(value);
+}
 async function checkCalendarCounts(page, minDigits, { enlarged = false } = {}) {
   const result = await page.locator('#calendar-grid').evaluate(grid => {
     const gridBox = grid.getBoundingClientRect();
@@ -134,32 +139,23 @@ try {
   assert.equal(await desktop.locator('.calendar-event-date').count(), 0, 'The chosen day is not repeated on every event');
   assert.ok(await desktop.locator('.calendar-event-on-day').count());
   await desktop.locator('#calendar-clear-day').click();
-  const ongoing = desktop.locator('.calendar-event').filter({hasText:'Les deux pieds sur les étriers'});
+  const ongoing = desktop.locator('.calendar-event[data-calendar-source^="https://www.notredamealarose.be/"]').filter({has:desktop.getByRole('heading',{name:'Les deux pieds sur les étriers',exact:true})});
   assert.equal(await ongoing.locator('.calendar-event-date').innerText(), 'Loopt al');
   assert.match(await ongoing.locator('.calendar-event-meta').innerText(), /27 juni/);
   assert.equal(await ongoing.locator('.calendar-category').innerText(), 'Tentoonstelling');
-  assert.equal(await desktop.locator('.calendar-mobile-jump').isVisible(), false);
-
-
-  await desktop.locator('.calendar-sources summary').click();
-  assert.equal(await desktop.locator('.calendar-sources summary').textContent(), 'Over deze kalender');
-  assert.doesNotMatch(await desktop.locator('.calendar-sources').innerText(), /geladen|vermeldingen|niet ingesteld/);
-  assert.match(await desktop.locator('.calendar-sources').innerText(), /Niet alle evenementen/);
+  assert.equal(await desktop.locator('.calendar-mobile-jump, #calendar-map, .calendar-key, .calendar-sources').count(), 0);
+  assert.equal(await desktop.locator('#calendar-filters').isVisible(), false);
   const calendarCredit = desktop.getByRole('region',{name:'Bronnen',exact:true});
   assert.ok(await calendarCredit.locator('#calendar-sources a').count() > 0);
   assert.ok(await calendarCredit.evaluate(el=>el===el.parentElement.lastElementChild));
-  assert.equal(await desktop.locator('.calendar-sources #calendar-sources').count(),0);
+  assert.equal(await calendarCredit.locator('a[href*="simplemaps"], a[href="/over/#bronnen"]').count(), 0);
   assert.equal(await desktop.locator('#calendar-events .calendar-event-source').count(),0);
-  assert.match(await desktop.locator('#calendar-status').textContent(), /Dit is een selectie/);
+  assert.equal(await desktop.locator('#calendar-status').innerText(),'');
   const ideas = desktop.locator('.calendar-event[data-calendar-source=idees]').filter({hasText:'Expo van ideeën'});
   const fixtureLink = desktop.getByRole('link', { name: fixture.title });
   const ideasLink = ideas.getByRole('link', {name:'Expo van ideeën'});
   const fromBeyondFirstPage = desktop.getByRole('link', { name:'Ath voorbij de eerste bronpagina' });
-  const more = desktop.locator('#calendar-more');
-  // The first national results page can fill up with other cities' market
-  // days. Use the visitor's own pagination rather than assume the order.
-  for (let i = 0; i < 10 && await more.isVisible() &&
-      (!await fixtureLink.isVisible() || !await ideasLink.isVisible() || !await fromBeyondFirstPage.isVisible()); i++) await more.click();
+  assert.equal(await desktop.locator('#calendar-more').count(), 0);
   assert.ok(await fixtureLink.isVisible());
   assert.ok(await fromBeyondFirstPage.isVisible());
   assert.equal(await desktop.getByText('Niet tonen buiten de bovengrens', {exact:true}).count(),0);
@@ -171,13 +167,14 @@ try {
   assert.equal(await desktop.getByText('Doorlopende Gentse markt', { exact: true }).count(), 0);
   await desktop.goto(origin + '/kalender/?maand=2026-12&gewest=Walloni%C3%AB');
   await loaded(desktop);
+  await openFilters(desktop);
   assert.equal(await desktop.getByRole('button',{name:'Verwijder Wallonië'}).count(),1);
   await desktop.getByLabel('Locatie',{exact:true}).fill('verviers');
   await desktop.getByRole('button',{name:'Verviers, stad'}).click();
   await loaded(desktop);
   assert.equal(await desktop.locator('.calendar-event').count(), 1);
   await checkCalendarCounts(desktop, 1);
-  await desktop.locator('#calendar-category').selectOption('Concert of festival');
+  await selectCategory(desktop, 'Concert of festival');
   assert.match(await desktop.locator('.calendar-event').innerText(), /17:00–18:30/);
   assert.equal(await desktop.locator('.calendar-event-city').getAttribute('href'), '/steden/verviers/');
   await desktop.locator('[data-day="2026-12-01"]').focus();
@@ -185,7 +182,7 @@ try {
   assert.equal(await desktop.locator(':focus').getAttribute('data-day'), '2026-12-02');
   await desktop.keyboard.press('Enter');
   assert.match(await desktop.locator('#calendar-agenda-title').innerText(), /2 december/);
-  assert.match(await desktop.locator('#calendar-status').innerText(), /Geen evenementen opgenomen/);
+  assert.equal(await desktop.locator('#calendar-events').innerText(), 'Geen evenementen gevonden op deze dag.');
   await desktop.locator('#calendar-clear-day').click();
   assert.equal(await desktop.locator('.calendar-event').count(), 1);
   await desktop.locator('#calendar-next').click();
@@ -199,7 +196,8 @@ try {
   const pauseGent = new Promise((resolve) => { releaseGent = resolve; });
   await install(race, { pauseGent });
   await race.goto(origin + '/kalender/?maand=2026-12');
-  await race.getByText('We zoeken naar meer evenementen', { exact: false }).waitFor();
+  await race.locator('#calendar-events[aria-busy="true"]').waitFor();
+  await openFilters(race);
   await race.getByLabel('Locatie',{exact:true}).fill('verviers');
   await race.getByRole('button',{name:'Verviers, stad'}).click();
   await loaded(race);
@@ -211,22 +209,21 @@ try {
   await install(phone, { fails: true });
   await phone.goto(origin + '/kalender/?maand=2026-12');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').textContent(), /Niet bereikbaar/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
   assert.ok(await phone.getByRole('link', { name: 'Gentse Winterfeesten 2026' }).isVisible());
   await checkCalendarCounts(phone, 2);
   await phone.locator('[data-day="2026-12-20"]').tap();
   assert.match(await phone.locator('#calendar-agenda-title').innerText(), /20 december/);
-  await phone.getByRole('link',{name:'Naar de evenementen'}).tap();
-  assert.equal(await phone.locator('#calendar-agenda-title').evaluate(el=>el===document.activeElement), true);
+  assert.equal(await phone.getByRole('link',{name:'Naar de evenementen'}).count(),0);
 
-  await phone.locator('#calendar-category').selectOption('Muziek');
+  await selectCategory(phone, 'Muziek');
   assert.deepEqual((await phone.locator('.calendar-event h3').allTextContents()).sort(), [
     'Kerstconcert in Sint-Gillis', 'Kerstconcerten op de beiaard van Doornik',
   ]);
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 390);
   await phone.goto(origin + '/kalender/?maand=2027-05');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').innerText(), /tot 120 dagen vooruit/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
   assert.ok(await phone.getByRole('link', { name: 'Heilig Bloedprocessie 2027' }).isVisible());
 
   const compact = await browser.newPage({ viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true });
@@ -307,7 +304,7 @@ try {
 
   await phone.goto(origin + '/kalender/?stad=oostende&maand=2027-01');
   await loaded(phone);
-  await phone.locator('#calendar-category').selectOption('Sport');
+  await selectCategory(phone, 'Sport');
   const cyclocross = phone.getByRole('link', { name: 'WK veldrijden 2027', exact: true });
   const cyclocrossRow = phone.locator('.calendar-event').filter({ has: cyclocross });
   assert.equal(await cyclocross.count(), 1);
@@ -322,12 +319,12 @@ try {
 
   await phone.goto(origin + '/kalender/?stad=la-louviere&maand=2027-08');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').innerText(), /tot 120 dagen vooruit/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
   const rideName = 'UNESCO Express: fietsen langs werelderfgoed';
   const ride = phone.getByRole('link', { name: rideName, exact: true });
   assert.equal(await ride.count(), 1);
   assert.equal(await ride.getAttribute('href'), 'https://www.boisdulucmmdd.be/fr/activites/agenda-2027-1');
-  await phone.locator('#calendar-category').selectOption('Sport');
+  await selectCategory(phone, 'Sport');
   const rideRow = phone.locator('.calendar-event').filter({ has: ride });
   assert.match(await rideRow.innerText(), /Uur niet vermeld/u);
   assert.match(await rideRow.innerText(), /Strépy-Thieu.*Binche/u);
@@ -358,7 +355,7 @@ try {
 
   await desktop.goto(origin + '/kalender/?stad=brussel&maand=2027-01');
   await loaded(desktop);
-  await desktop.locator('#calendar-category').selectOption('Museumprogramma');
+  await selectCategory(desktop, 'Museumprogramma');
   let sunday = desktop.locator('.calendar-event').filter({ hasText: 'Museumzondag: Mode & Kant Museum' });
   assert.equal(await sunday.count(), 1);
   assert.match(await sunday.innerText(), /10:00–17:00.*gratis museumtoegang/su);
@@ -367,7 +364,7 @@ try {
 
   await phone.goto(origin + '/kalender/?stad=dinant&maand=2027-10');
   await loaded(phone);
-  await phone.locator('#calendar-category').selectOption('Museumprogramma');
+  await selectCategory(phone, 'Museumprogramma');
   await phone.locator('[data-day="2027-10-03"]').tap();
   sunday = phone.locator('.calendar-event').filter({ hasText: 'Museumzondag: Maison du patrimoine médiéval mosan' });
   assert.equal(await sunday.count(), 1);
@@ -377,7 +374,7 @@ try {
 
   await desktop.goto(origin + '/kalender/?stad=eupen&maand=2026-12');
   await loaded(desktop);
-  await desktop.locator('#calendar-category').selectOption('Markt');
+  await selectCategory(desktop, 'Markt');
   const eupenMarket = desktop.locator('.calendar-event').filter({ hasText: 'Kerstmarkt van Eupen' });
   for (const day of ['11','12','13']) {
     await desktop.locator('[data-day="2026-12-' + day + '"]').click();
@@ -401,7 +398,7 @@ try {
   }
   await phone.goto(origin + '/kalender/?stad=sankt-vith&maand=2027-01');
   await loaded(phone);
-  await phone.locator('#calendar-category').selectOption('Muziek');
+  await selectCategory(phone, 'Muziek');
   const concert = phone.locator('.calendar-event').filter({ hasText: 'Nieuwjaarsconcert: Euro Symphonic Orchestra' });
   assert.equal(await concert.count(),1);
   assert.match(await concert.innerText(), /Vanaf 16:00.*Triangel/su);
@@ -426,7 +423,7 @@ try {
   await phone.goto(origin + '/kalender/?stad=damme&maand=2026-12');
   await loaded(phone);
   const expo = phone.locator('.calendar-event').filter({ hasText: 'Wintersfeer in Damme' });
-  await phone.locator('#calendar-category').selectOption('Tentoonstelling');
+  await selectCategory(phone, 'Tentoonstelling');
   assert.equal(await expo.count(),1);
   for (const [day, hours] of [['19','11:00–21:00'],['20','11:00–19:00'],['24','11:00–16:00'],['25','14:00–19:00'],['31','11:00–16:00']]) {
     await phone.locator('[data-day="2026-12-' + day + '"]').tap();
@@ -445,7 +442,7 @@ try {
 
   await phone.goto(origin + '/kalender/?stad=doornik&maand=2026-12');
   await loaded(phone);
-  await phone.locator('#calendar-category').selectOption('Muziek');
+  await selectCategory(phone, 'Muziek');
   const carillon = phone.locator('.calendar-event').filter({ hasText: 'Kerstconcerten op de beiaard van Doornik' });
   assert.equal(await carillon.count(), 1);
   assert.match(await carillon.innerText(), /kies een dag voor de uren.*Grote Markt/su);
@@ -467,7 +464,7 @@ try {
   await loaded(desktop);
   const winterLeuven = desktop.locator('.calendar-event').filter({ hasText: 'Leuvense Kerstmarkt 2026' });
   assert.equal(await winterLeuven.count(),1);
-  await desktop.locator('#calendar-category').selectOption('Markt');
+  await selectCategory(desktop, 'Markt');
   for (const [day, hours] of [['03','12:00–23:00'],['04','11:00–23:00'],['07','12:00–22:00'],['20','12:00–21:00']]) {
     await desktop.locator('[data-day="2026-12-' + day + '"]').click();
     assert.equal(await winterLeuven.locator('.calendar-event-meta').textContent(),'Leuven · ' + hours);
@@ -536,7 +533,7 @@ try {
       headers:{ 'Access-Control-Allow-Origin':'*' } }));
     await device.goto(origin + '/kalender/?stad=luik&maand=2026-12');
     await loaded(device);
-    await device.locator('#calendar-category').selectOption('Markt');
+    await selectCategory(device, 'Markt');
     const row = (name) => device.locator('.calendar-event').filter({ hasText:name });
     await device.locator('[data-day="2026-12-04"]').click();
     assert.equal(await row('Brocante de Saint-Pholien').count(),1);
@@ -551,7 +548,7 @@ try {
   await phone.route(brocantesUrl, route => route.fulfill({ status:503, headers:{ 'Access-Control-Allow-Origin':'*' } }));
   await phone.goto(origin + '/kalender/?stad=luik&maand=2026-12');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').innerText(),/Niet bereikbaar:.*Ville de Liège · brocantes/su);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
 
   for (const [device, city, title, day, absent, hours, detail] of [
     [desktop,'ronse','Wekelijkse markt Ronse','12','13','08:00–12:30',/marktopstelling.*aangepast/u],
@@ -560,7 +557,7 @@ try {
   ]) {
     await device.goto(origin + '/kalender/?stad='+city+'&maand=2026-12');
     await loaded(device);
-    await device.locator('#calendar-category').selectOption('Markt');
+    await selectCategory(device, 'Markt');
     const card = device.locator('.calendar-event').filter({ has:device.getByRole('link',{name:title,exact:true}) });
     await device.locator('[data-day="2026-12-'+day+'"]').click();
     assert.equal(await card.count(),1);
@@ -607,7 +604,7 @@ try {
     });
     await device.goto(origin+'/kalender/?stad=namen&maand=2026-12');
     await loaded(device);
-    await device.locator('#calendar-category').selectOption('Markt');
+    await selectCategory(device, 'Markt');
     const listings=device.locator('[data-calendar-source=namurMarkets]');
     await device.locator('[data-day="2026-12-05"]').click();
     assert.equal(await listings.count(),1);
@@ -627,7 +624,7 @@ try {
   await phone.goto(origin+'/kalender/?stad=namen&maand=2026-12');
   await loaded(phone);
   assert.equal(await phone.locator('[data-calendar-source=namurMarkets]').count(),0);
-  assert.match(await phone.locator('#calendar-status').innerText(),/Niet bereikbaar:.*Ville de Namur · markten/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
 
   let metroCalls = 0;
   for (const device of [desktop,phone]) {
@@ -649,7 +646,7 @@ try {
     const card = device.locator('[data-calendar-source=eurometropolis]');
     assert.equal(await card.count(),1);
     assert.match(await card.innerText(),/Tournai EXPO/);
-    assert.match(await device.getByRole('region',{name:'Bronnen',exact:true}).innerText(),/Eurometropolis Lille-Kortrijk-Tournai[\s\S]+Licence Ouverte 2.0[\s\S]+18\/11\/2026/);
+    assert.match(await device.getByRole('region',{name:'Bronnen',exact:true}).innerText(),/Eurometropolis Lille-Kortrijk-Tournai[\s\S]+Licence Ouverte 2.0/);
     await device.locator('[data-day="2026-12-04"]').click();
     assert.match(await card.innerText(),/20:30–23:00/);
     await device.locator('[data-day="2026-12-05"]').click();
@@ -662,7 +659,7 @@ try {
   await phone.route(origin+'/api/eurometropolis',route=>route.fulfill({status:502,json:{error:'niet beschikbaar'}}));
   await phone.goto(origin+'/kalender/?stad=doornik&maand=2026-12');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').innerText(),/Niet bereikbaar:.*Eurometropolis/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
   assert.equal(await phone.locator('[data-calendar-source=eurometropolis]').count(),0);
 
   let lacartCalls=0;
@@ -693,7 +690,7 @@ try {
   await phone.route(origin+'/api/lacart-events?stad=kortrijk',route=>route.fulfill({status:502}));
   await phone.goto(origin+'/kalender/?stad=kortrijk&maand=2026-12');
   await loaded(phone);
-  assert.match(await phone.locator('#calendar-status').innerText(),/Niet bereikbaar:.*La C’ART/);
+  assert.equal(await phone.locator('#calendar-status').innerText(), '');
   assert.equal(await phone.locator('[data-calendar-source=lacart]').count(),0);
 
   let comicsCalls=0;
@@ -732,11 +729,11 @@ try {
   await delayed.goto(origin+'/kalender/?stad=verviers&maand=2026-12');
   const early = delayed.locator('.calendar-event').filter({hasText:'Live concert in Verviers'});
   await early.waitFor({timeout:6000});
-  assert.match(await delayed.locator('#calendar-status').innerText(),/We zoeken naar meer evenementen/);
+  assert.equal(await delayed.locator('#calendar-events').getAttribute('aria-busy'), 'true');
   releaseIdeas();
   await loaded(delayed);
   assert.equal(await early.count(),1);
-  assert.match(await delayed.locator('#calendar-status').innerText(),/Niet bereikbaar:.*Idées de sorties/);
+  assert.equal(await delayed.locator('#calendar-status').innerText(), '');
   await delayed.close();
 
   const stale = await browser.newPage({viewport:{width:390,height:844}});
@@ -754,12 +751,12 @@ try {
   await stale.clock.setFixedTime(new Date(+date+30*60_000));
   await stale.reload();
   await stale.locator('[data-calendar-source=idees]').waitFor({timeout:6000});
-  assert.match(await stale.locator('#calendar-status').innerText(),/eerdere opname/);
+  assert.equal(await stale.locator('#calendar-events').getAttribute('aria-busy'), 'true');
   releaseRefresh();
   await loaded(stale);
   assert.equal(await stale.locator('[data-calendar-source=idees]').count(),1);
-  assert.match(await stale.locator('#calendar-status').innerText(),/Eerder opgehaald: Idées de sorties.*Controleer wijzigingen bij de bron/);
-  assert.doesNotMatch(await stale.locator('#calendar-status').innerText(),/Niet bereikbaar: Idées de sorties/);
+  assert.equal(await stale.locator('#calendar-status').innerText(), '');
+  assert.equal(await stale.locator('#calendar-status').innerText(), '');
   await stale.close();
   const offline = await browser.newPage({ javaScriptEnabled: false });
   await offline.goto(origin + '/kalender/');
@@ -807,7 +804,7 @@ try {
     });
     await device.goto(origin+'/kalender/?stad=brussel&maand=2027-01');
     await loaded(device);
-    await device.locator('#calendar-category').selectOption('Congres');
+    await selectCategory(device, 'Congres');
     const conference = device.locator('[data-calendar-source=fosdem]');
     for (const day of ['30','31','29']) {
       await device.locator('[data-day="2027-01-'+day+'"]').click();
@@ -907,7 +904,7 @@ try {
     await loaded(device);
     const expo = device.locator('.calendar-event').filter({has:device.getByRole('heading',{name:expoTitle,exact:true})});
     assert.equal(await expo.count(),1);
-    await device.locator('#calendar-category').selectOption('Tentoonstelling');
+    await selectCategory(device, 'Tentoonstelling');
     for (const [day,visible] of [['21',false],['23',true],['24',false],['25',false],['26',false],['27',true],['31',false]]) {
       const cell = device.locator('[data-day="2026-12-'+day+'"]');
       if (device===phone) await cell.tap(); else await cell.click();
@@ -963,8 +960,7 @@ try {
     assert.equal(await day.getAttribute('tabindex'),'0');
     assert.equal(await cards.first().textContent(),'Inhuldiging op donderdag');
     assert.equal(await cards.nth(1).textContent(),'Testexpo 00');
-    assert.equal(await more.innerText(),'Toon meer (2)');
-    await more.click();
+    assert.equal(await more.count(),0);
     assert.equal(await cards.count(),50);
     assert.equal(await cards.last().textContent(),'Testexpo 48');
     await device.locator('#calendar-clear-day').click();
@@ -983,7 +979,86 @@ try {
     await device.unroute(catalog);
   }
 
-  console.log('Kalender in Chromium: maanden, toetsenbord, smartphone, filters, bronfout, toekomstgrens en fallback zonder JavaScript.');
+  const nearbyCatalog = {
+    cities: [
+      {slug:'gent',name:'Gent',region:'Vlaanderen',lat:51.055,lon:3.72},
+      {slug:'antwerpen',name:'Antwerpen',region:'Vlaanderen',lat:51.22,lon:4.4},
+      {slug:'luik',name:'Luik',region:'Wallonië'},
+    ],
+    events: [
+      {city:'antwerpen',name:'Vroege start',category:'Muziek',start:'2026-10-15T08:00:00+02:00',source:'https://example.org/antwerpen'},
+      {city:'gent',name:'Later in Gent',category:'Muziek',start:'2026-10-15T18:00:00+02:00',source:'https://example.net/gent'},
+      {city:'luik',name:'Open zonder startuur',category:'Markt',start:'2026-10-15',source:'https://example.com/luik'},
+    ],
+  };
+  for (const width of [390, 1440]) {
+    const device = await browser.newPage({viewport:{width,height:780},hasTouch:width===390,isMobile:width===390});
+    await device.clock.setFixedTime(date);
+    await device.addInitScript(() => {
+      window.locationRequests = 0;
+      Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { value: (onsuccess,onerror) => {
+        window.locationRequests++;
+        if (window.denyLocation) onerror({code:1});
+        else onsuccess({coords:{latitude:51.052,longitude:3.727}});
+      }});
+    });
+    await device.route(origin+'/calendar-data.json', route => route.fulfill({json:nearbyCatalog}));
+    await device.goto(origin+'/kalender/?dag=2026-10-15');
+    await loaded(device);
+    assert.equal(await device.evaluate(()=>window.locationRequests),0);
+    const grid = device.locator('.calendar-grid');
+    const agenda = device.locator('.calendar-list-panel');
+    assert.ok((await grid.boundingBox()).y+(await grid.boundingBox()).height <= (await agenda.boundingBox()).y);
+    const filtersButton = device.locator('#calendar-filter-toggle');
+    const sortButton = device.locator('#calendar-sort-toggle');
+    const activate = width===390 ? button => button.tap() : button => button.press('Enter');
+    assert.ok((await filtersButton.boundingBox()).width>=44);
+    assert.ok((await sortButton.boundingBox()).height>=44);
+    assert.equal(await device.locator('#calendar-filters').isVisible(),false);
+    assert.equal(await device.locator('#calendar-sort').isVisible(),false);
+    const titles = () => device.locator('#calendar-events h3').allTextContents();
+    assert.deepEqual(await titles(),['Vroege start','Later in Gent','Open zonder startuur']);
+    await activate(filtersButton);
+    assert.equal(await filtersButton.getAttribute('aria-expanded'),'true');
+    assert.ok(await device.locator('#calendar-category').evaluate(el=>
+      el.compareDocumentPosition(document.querySelector('#calendar-location')) & Node.DOCUMENT_POSITION_FOLLOWING));
+    await activate(sortButton);
+    assert.equal(await filtersButton.getAttribute('aria-expanded'),'false');
+    assert.equal(await sortButton.getAttribute('aria-expanded'),'true');
+    assert.equal(await device.evaluate(()=>window.locationRequests),0,'opening sort does not request location');
+    const sort = device.getByLabel('Sorteer op');
+    assert.deepEqual(await sort.locator('option').allTextContents(),['Begint het eerst','Dichtstbij']);
+    await sort.selectOption('near');
+    assert.equal(await device.evaluate(()=>window.locationRequests),1);
+    assert.deepEqual(await titles(),['Later in Gent','Vroege start','Open zonder startuur']);
+    assert.deepEqual((await device.locator('.calendar-event-distance').allTextContents()).map(x=>x.replace(/[0-9]+(?:[,.][0-9]+)?/g,'X')),
+      ['ca. X km','ca. X km','Afstand onbekend']);
+    assert.match(await device.locator('#calendar-distance-note').textContent(), /tot het stadscentrum/u);
+    const sources = device.getByRole('region',{name:'Bronnen',exact:true});
+    assert.equal(await sources.locator('li').count(),3);
+    assert.equal(await sources.locator('li').first().evaluate(el=>getComputedStyle(el).display),'inline');
+    assert.equal(await sources.locator('li').first().evaluate(el=>el.textContent.endsWith(', ')),true);
+    assert.ok(new URL(device.url()).searchParams.has('dag'));
+    assert.doesNotMatch(device.url(), /51\.052|3\.727|sorteren/);
+    await sort.press('Escape');
+    assert.equal(await sortButton.getAttribute('aria-expanded'),'false');
+    assert.equal(await sortButton.evaluate(el=>el===document.activeElement),true);
+    await device.reload();
+    await loaded(device);
+    assert.deepEqual(await titles(),['Vroege start','Later in Gent','Open zonder startuur']);
+    assert.equal(await device.evaluate(()=>window.locationRequests),0);
+    await device.evaluate(()=>window.denyLocation=true);
+    await activate(sortButton);
+    await sort.selectOption('near');
+    assert.equal(await sort.inputValue(),'date');
+    assert.match(await device.locator('#calendar-distance-note').textContent(),/Locatie niet beschikbaar/u);
+    assert.equal(await device.locator('.calendar-event-distance').count(),0);
+    assert.equal(await device.evaluate(()=>document.documentElement.scrollWidth),width);
+    if (process.env.CALENDAR_UI_SCREENSHOTS) await device.screenshot({path:process.env.CALENDAR_UI_SCREENSHOTS+'-'+width+'.png'});
+    await device.close();
+  }
+
+  console.log('Kalender in Chromium: maanden, toetsenbord, smartphone, volledige lijsten, sorteren, filters, bronfout, toekomstgrens en fallback zonder JavaScript.');
 } finally {
   clearTimeout(timeout);
   await browser?.close();

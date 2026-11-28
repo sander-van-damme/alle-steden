@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { withPlanner, desktop, phone, wirePage, cityEntry, openAdvanced, build, selected, loc, chooseEnd } from './planner-browser-support.mjs';
+import { withPlanner, desktop, phone, wirePage, cityEntry, openAdvanced, build, selected, loc, chooseEnd, chooseDate, setTarget, proceed, back } from './planner-browser-support.mjs';
 
 await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>{
   for (const device of [desktop,phone]) {
@@ -29,9 +29,9 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>
       await route.fulfill({headers:{'access-control-allow-origin':'*'},json:{connection}});
     });
     await cityEntry(page,origin,'aat');
-    await openAdvanced(page);
-    await chooseEnd(page,'lessen');
-    await page.locator(loc.date).fill('2026-11-26');
+
+    await chooseEnd(page,'lessen'); await setTarget(page,24);
+    await chooseDate(page,'2026-11-26');
     await build(page);
     const trip=selected(page); await trip.waitFor({timeout:45_000});
     const panel=trip.locator('[data-itinerary-rail]');
@@ -48,8 +48,8 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>
     }
     assert.equal(await panel.getByRole('link',{name:'Terug van Lessen naar Aat'}).count(),1);
     assert.deepEqual(railCalls,[]);
-    await page.getByLabel('Vanwaar vertrek je?').fill('Gent');
-    await page.getByLabel('Om hoe laat vertrek je?').fill('09:00');
+    await back(page); await page.getByRole('combobox',{name:'Vanwaar vertrek je?'}).fill('Gent'); await proceed(page);
+    await page.getByLabel('Vertrekuur').fill('09:00');
     assert.deepEqual(railCalls,[], 'typing never sends a timetable request');
     await build(page);
     const heen=new URL(await panel.getByRole('link',{name:'Gent-Dampoort → Aat'}).getAttribute('href'));

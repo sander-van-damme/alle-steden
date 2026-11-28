@@ -1,45 +1,45 @@
+.directory { max-width: 38rem; margin-inline: auto; }
+.directory-heading { margin-bottom: clamp(.75rem, 2vw, 1.18rem); }
 .directory-workspace {
-  display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr);
-  gap: clamp(.85rem, 3.25vw, 2.4rem); align-items: start; border-top: 2px solid var(--accent);
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: .6rem; border-top: 2px solid var(--accent);
 }
 .directory-list { min-width: 0; }
-#city-list-heading { scroll-margin-block-start: .65rem; }
-#city-list-heading:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-.directory-map-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .6rem; }
-.directory-list-jump { display: none; }
 .directory .city-card strong {
   text-decoration: underline;
   text-decoration-thickness: max(1px,.065em);
   text-underline-offset: .17em;
 }
 .directory .city-card a:is(:hover,:focus-visible) strong { text-decoration-thickness: .13em; }
-.directory-list h2, .directory-map-title { margin: 0; padding: .55rem 0 .4rem; font: 500 1.38rem/1.15 var(--display); letter-spacing: -.026em; }
-.directory-list h2 { border-bottom: 1px solid var(--line); }
-.directory-map { --map-highlight: #b53b28; position: sticky; top: .7rem; min-width: 0; }
-.directory-map-svg { display: block; overflow: visible; width: 100%; background: #eceee3; border-block: 1px solid #d4dbcf; }
+.directory-map { --map-highlight: #b53b28; min-width: 0; position: relative; }
+.directory-map-svg { display: block; overflow: hidden; width: 100%; background: #eceee3; border-block: 1px solid #d4dbcf; }
 .directory-land { fill: #d4dfc9; stroke: #f7f5ed; stroke-width: 1.9px; }
 .directory-land[data-map-region="Wallonië"] { fill: #e2d8b9; }
 .directory-land[data-map-region="Brussels Hoofdstedelijk Gewest"] { fill: #bdd2c8; }
 .directory-pin { touch-action: manipulation; cursor: pointer; }
 .directory-pin-hit { fill: transparent; }
-.directory-pin-dot { fill: #34594b; stroke: #f9faf4; stroke-width: 1.15px; pointer-events: none; }
+.directory-pin-dot { r: var(--pin-radius,3.7px); fill: #34594b; stroke: #f9faf4; stroke-width: 1.15px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .directory-pin:focus-visible { outline: 0; }
 .city-card.is-active a { color: #6f3328; background: #f0e1d7; box-shadow: inset 2px 0 var(--signal); }
-@media (max-width: 46rem), (max-height: 41rem) {
-  .directory-map { position: static; }
+[data-map-labels] { pointer-events: none; }
+.directory-pin-tick, .directory-highlight-tick { display: none; fill: none; stroke: #fff; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.directory-pin[data-visit-marked] .directory-pin-dot { fill: var(--map-highlight); r: var(--visited-pin-radius,6.3px); }
+.directory-pin[data-visit-marked] .directory-pin-tick, .directory-highlight-tick { display: inline; }
+.directory-map[data-zoomed] .directory-map-svg, .directory-map[data-zoomed] .directory-pin { touch-action: none; }
+.directory-map[data-zoomed] .directory-map-svg { cursor: grab; }
+.directory-map[data-grabbing] .directory-map-svg, .directory-map[data-grabbing] .directory-pin { cursor: grabbing; }
+.directory-map-controls {
+  display: flex; justify-content: flex-end; gap: .18rem; padding-block: .35rem;
 }
-@media (max-width: 46rem) {
-  .directory-workspace { grid-template-columns: minmax(0,1fr); gap: .6rem; }
-  .directory-list-jump svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
-  .directory-list-jump {
-    display: inline-flex;
-    align-items: center;
-    gap: .38rem;
-    min-height: 2.75rem;
-    font-size: .87rem;
-    font-weight: 650;
-  }
+.directory-map-controls[hidden] { display: none; }
+.directory-map-controls button {
+  border: 1px solid var(--control-edge); border-radius: var(--corner); background: var(--white); color: var(--ink);
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: .18rem;
+  font: 650 1.26rem/1 system-ui, sans-serif; cursor: pointer;
 }
+.directory-map-controls button:disabled { opacity: .55; cursor: default; }
+.directory-map-controls button:hover:not(:disabled) { background: var(--soft); }
+.directory-map-controls button svg { width: 1.13rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* The active mapped point must remain visible above adjacent pins on hover and keyboard. */
 .directory-pin-highlight { pointer-events: none; }
 .directory-pin-highlight circle { fill: none; vector-effect: non-scaling-stroke; }
@@ -48,17 +48,14 @@
 .directory-pin-ring { stroke: #fff9ed; stroke-width: 20px; }
 .directory-pin-center { stroke: var(--map-highlight); stroke-width: 15px; }
 .directory-map-svg:focus-within .directory-pin-edge { stroke: #3d231e; stroke-width: 25px; }
-.directory-pin-name {
+.directory-pin-name, .directory-map-label {
   pointer-events: none; dominant-baseline: middle; font: 700 19px/1 system-ui, sans-serif;
-  fill: #30221c; stroke: #fff9ed; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke fill;
+  fill: #30221c; stroke: #fff9ed; stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; paint-order: stroke fill;
 }
 
-/* Keep both filters and the map visible below the two-row phone navigation. */
+.directory-map-label { font-size: var(--map-label-size,19px); font-weight: 650; }
+/* Keep the map prominent below the two-row phone navigation. */
 @media (max-width: 33rem) {
   .directory { margin-top: .9rem; }
-  .directory-heading { column-gap: .65rem; }
   .directory-heading h1 { font-size: clamp(1.85rem, 8vw, 2.35rem); }
-  .directory .filters { margin-block: .7rem .65rem; gap: .46rem .55rem; }
-  .directory .filters label { font-size: .8rem; }
-  .directory-map-title { padding-block: .42rem .31rem; font-size: 1.24rem; }
 }

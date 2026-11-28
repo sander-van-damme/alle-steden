@@ -25,6 +25,66 @@ async function checkTapTargets(page) {
     return intended === actual ? [] : [{ intended, actual }];
   })), []);
 }
+async function checkDirectoryOverview(page) {
+  assert.equal(await page.locator('#directory-title').innerText(), 'Steden van België');
+  assert.equal(await page.getByRole('searchbox').count(), 0);
+  assert.equal(await page.getByRole('link', {name:'Naar de lijst'}).count(), 0);
+  assert.equal(await page.locator('.field-note,img[src*="graslei"]').count(), 0);
+  assert.equal(await page.locator('#count,.directory-scope').count(), 0);
+  assert.equal(await page.locator('.city-card:visible').count(), 138);
+  assert.equal(await page.locator('figure[aria-labelledby="directory-map-title"]').count(), 1);
+  assert.ok(await page.locator('#directory-map-title').evaluate(el => el.getBoundingClientRect().height <= 1));
+  assert.equal(await page.locator('#city-list').getAttribute('aria-labelledby'), 'city-list-heading');
+  assert.ok(await page.locator('#city-list-heading').evaluate(el => el.getBoundingClientRect().height <= 1));
+  const map = await page.locator('.directory-map-svg').boundingBox();
+  const list = await page.locator('#city-list').boundingBox();
+  assert.ok(map && list && Math.abs(map.x - list.x) < 1 && Math.abs(map.width - list.width) < 1);
+  assert.ok(list.y >= map.y + map.height && list.y - map.y - map.height <= 16);
+  assert.ok(map.width <= 608 && await page.locator('.directory-map').evaluate(el => getComputedStyle(el).position !== 'sticky'));
+}
+async function checkZoom(page, mobile = false) {
+  await page.locator('.directory-map-svg').evaluate(svg => svg.scrollIntoView({block:'center'}));
+  const map = page.locator('.directory-map-svg');
+  const initial = await map.getAttribute('viewBox');
+  const grow = page.getByRole('button',{name:'Kaart vergroten'});
+  for (const tap of [grow,grow]) await (mobile ? tap.tap() : tap.press('Enter'));
+  await page.locator('[data-label-city]').first().waitFor();
+  assert.notEqual(await map.getAttribute('viewBox'), initial);
+  const overlaps = await page.locator('[data-label-city]').evaluateAll(nodes => {
+    const boxes = nodes.map(node => {
+      const r = node.getBoundingClientRect();
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+    });
+    return boxes.some((a,i) => boxes.slice(i+1).some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top));
+  });
+  assert.ok(await page.locator('[data-label-city]').count() > 3);
+  assert.equal(overlaps,false,'visible city names never overlap');
+  if (!mobile) {
+    const within = await map.boundingBox(), before = await map.getAttribute('viewBox'), url = page.url();
+    await page.mouse.move(within.x+within.width*.5,within.y+within.height*.5);
+    await page.mouse.down(); await page.mouse.move(within.x+within.width*.62,within.y+within.height*.55,{steps:4}); await page.mouse.up();
+    assert.notEqual(await map.getAttribute('viewBox'), before);
+    assert.equal(page.url(),url);
+    const pin = page.locator('[data-city-pin][tabindex="0"]');
+    await pin.focus(); await page.keyboard.press('End');
+    const last = page.locator('[data-city-pin]').last();
+    assert.ok(await last.evaluate(el=>document.activeElement===el));
+    assert.ok(await last.locator('circle').evaluate(dot=>{
+      const view=dot.ownerSVGElement.viewBox.baseVal;
+      return dot.cx.baseVal.value>=view.x && dot.cx.baseVal.value<=view.x+view.width &&
+        dot.cy.baseVal.value>=view.y && dot.cy.baseVal.value<=view.y+view.height;
+    }));
+  }
+  const shrink = page.getByRole('button',{name:'Kaart verkleinen'});
+  const previous = await map.getAttribute('viewBox');
+  await (mobile ? shrink.tap() : shrink.press('Enter'));
+  assert.notEqual(await map.getAttribute('viewBox'),previous);
+  const reset = page.getByRole('button',{name:'Volledige kaart'});
+  await (mobile ? reset.tap() : reset.press('Enter'));
+  assert.equal(await map.getAttribute('viewBox'), initial);
+  await page.locator('[data-label-city]').first().waitFor({state:'detached'});
+  assert.equal(await shrink.isDisabled(),true);
+}
 async function checkFooterMapCredit(page) {
   const sourceUrl = 'https://simplemaps.com/gis/country/be';
   assert.equal(await page.locator('.directory-map a[href="' + sourceUrl + '"]').count(), 0);
@@ -33,7 +93,7 @@ async function checkFooterMapCredit(page) {
   assert.ok(await credit.isVisible());
   assert.ok(await credit.evaluate(el => el === el.parentElement.lastElementChild &&
     el.parentElement.nextElementSibling?.matches('footer') &&
-    el.previousElementSibling?.matches('.field-note')));
+    el.previousElementSibling?.matches('.directory')));
   assert.equal(await credit.getByRole('link', { name: 'SimpleMaps' }).getAttribute('href'), sourceUrl);
   assert.equal(await credit.getByRole('link', { name: 'CC BY 4.0' }).getAttribute('href'),
     'https://creativecommons.org/licenses/by/4.0/');
@@ -49,16 +109,17 @@ try {
   const errors = [];
   desktop.on('pageerror', e => errors.push(e.message));
   await desktop.goto(directory);
+  await checkDirectoryOverview(desktop);
   await checkFooterMapCredit(desktop);
   const mapName = desktop.locator('[data-pin-name]');
   assert.equal(await mapName.isVisible(), false);
   assert.equal(await desktop.locator('[data-city-pin]').count(), 138);
   assert.equal(await desktop.locator('#directory-map-link').count(), 0);
   await checkTapTargets(desktop);
+  await checkZoom(desktop);
   const card = desktop.locator('[data-city-slug="gent"]');
   const pin = desktop.locator('[data-city-pin="gent"]');
   assert.equal(await card.locator('strong').evaluate(el=>getComputedStyle(el).textDecorationLine), 'underline');
-  assert.equal(await desktop.locator('.directory-list-jump').isVisible(), false);
   await card.locator('a').hover();
   assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 138);
   assert.equal(await desktop.locator('[data-pin-highlight]').getAttribute('data-pin-highlight'), 'gent');
@@ -72,19 +133,11 @@ try {
   assert.equal(await mapName.textContent(), 'Gent');
   assert.ok(await mapName.isVisible());
   assert.equal(await mapName.evaluate(e => getComputedStyle(e).pointerEvents), 'none');
-  await desktop.locator('#query').fill('gand');
-  assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 1);
-  await card.locator('a').hover();
   assert.ok(await pin.evaluate(e=>e.classList.contains('is-active')));
+  await desktop.locator('.directory-map-svg').evaluate(svg => svg.scrollIntoView({block:'center'}));
   const point = await dotPosition(desktop, 'gent');
   await desktop.mouse.move(point.x, point.y);
   assert.ok(await card.evaluate(e=>e.classList.contains('is-active')));
-  await desktop.locator('#query').fill('Xyz-Geen-Locatie');
-  assert.equal(await desktop.locator('[data-city-pin]:not([hidden])').count(), 0);
-  assert.equal(await desktop.locator('[data-pin-highlight]').count(), 0);
-  assert.equal(await mapName.isVisible(), false);
-  assert.equal(await desktop.locator('.directory-workspace').isVisible(), false);
-  await desktop.locator('#query').fill('ant');
   const candidate = desktop.locator('[data-city-pin][tabindex="0"]');
   const first = await candidate.getAttribute('data-city-pin');
   await candidate.focus();
@@ -93,7 +146,9 @@ try {
   assert.notEqual(active, first);
   assert.equal(await desktop.locator('[data-pin-highlight]').getAttribute('data-pin-highlight'), active);
   assert.ok(await desktop.locator(`[data-city-slug="${active}"]`).evaluate(e=>e.classList.contains('is-active')));
-  await desktop.keyboard.press('Enter');
+  await desktop.keyboard.press('Escape');
+  assert.ok(await desktop.locator('#city-list > li:first-child a').evaluate(el => el === document.activeElement));
+  await desktop.locator(`[data-city-pin="${active}"]`).press('Enter');
   await desktop.waitForURL('**/steden/' + active + '/');
 
   await desktop.goto(directory);
@@ -110,10 +165,10 @@ try {
   for (const width of [320, 390]) {
     await phone.setViewportSize({ width, height: 780 });
     await phone.goto(directory);
+    await checkDirectoryOverview(phone);
     await checkFooterMapCredit(phone);
+    await checkZoom(phone,true);
     assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
-    await phone.getByRole('link',{name:'Naar de lijst'}).tap();
-    assert.equal(await phone.locator('#city-list-heading').evaluate(el=>el===document.activeElement), true);
     await checkTapTargets(phone);
     const { x, y } = await dotPosition(phone, 'ninove');
     await phone.touchscreen.tap(x, y);
@@ -123,9 +178,10 @@ try {
   const noScript = await browser.newPage({javaScriptEnabled: false});
   await noScript.goto(directory);
   const cityList = noScript.locator('#city-list');
+  assert.equal(await noScript.getByRole('group',{name:'Kaartzoomen'}).isVisible(),false);
   await cityList.getByRole('link', { name: /^Gent/u }).click();
   await noScript.waitForURL('**/steden/gent/');
-  console.log('Stedenkaart: desktop hover en toetsenbord, mobiel tikken, gefilterde markers en correcte stadslink.');
+  console.log('Stedenkaart: desktop hover en toetsenbord, mobiel tikken, zoom, pan, labels, volledige lijst en correcte stadslink.');
 } finally {
   await browser?.close();
   server.kill();

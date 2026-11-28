@@ -1,6 +1,6 @@
 # Alle Steden
 
-Een persoonlijk ontdekkingsproject langs de Belgische gemeenten met een officiële stadstitel. De stedengids geeft een doorzoekbare lijst naast een kaart met alle 138 steden. De twee lichten dezelfde stad op bij aanwijzen of toetsenbordfocus; tik op een kaartpunt om de stad te kiezen. Elke stad heeft een eigen pagina met een kaartlink. De RDF-bestanden blijven rechtstreeks bereikbaar, bijvoorbeeld via `/data/gent.ttl`, maar staan niet als download op de bezoekerspagina. Waar er al gegevens zijn, toont de pagina ook bezienswaardigheden en evenementen.
+Een persoonlijk ontdekkingsproject langs de Belgische gemeenten met een officiële stadstitel. De stedengids geeft een alfabetische lijst onder de kaart met alle 138 steden. De twee lichten dezelfde stad op bij aanwijzen of toetsenbordfocus; tik op een kaartpunt om de stad te kiezen. Op de kaart kun je inzoomen en de lijst markeert bezochte steden alleen in je browser. Elke stad heeft een eigen pagina met een kaartlink. De RDF-bestanden blijven rechtstreeks bereikbaar, bijvoorbeeld via `/data/gent.ttl`, maar staan niet als download op de bezoekerspagina. Waar er al gegevens zijn, toont de pagina ook bezienswaardigheden en evenementen.
 
 Voor publiekswijzigingen: zie de [stijlrichtlijnen voor de veldgids](docs/visual-style.md).
 
@@ -97,7 +97,7 @@ Open de planner op `/` of `/planner/`. Kies een vertrekpunt en **Fietsen**, **Wi
 
 - **Werkelijke trajecten.** [BRouter](https://brouter.de/brouter-web/) gebruikt `trekking`, `fastbike` of `hiking-beta`. Het resultaat moet passen binnen het gekozen afstandsbereik. Voor fietsen en wielrennen is maximaal 500 km instelbaar; voor wandelen is dat 40 km. Langere trajecten kunnen uit meerdere technische stukken bestaan; de planner maakt geen dagetappes of overnachtingen.
 - **Onderweg.** Het resultaat toont de werkelijke route, GPX, geschatte actieve reistijd, wegdek en hoogte voor zover beschikbaar. Plekken en pauzes zijn optionele stops. Een suggestie garandeert geen toegang, veilige aansluiting of geopend gebouw.
-- **Vertrek en trein.** Bij een adres of apparaatlocatie zoekt de planner een nabije stad als trajectbegin als je zelf geen beginstad kiest. Exacte vertrekcoördinaten zitten niet in de pagina-URL, GPX of browseropslag. Bij fiets- en wielrenroutes kan iRail stations en verbindingen tonen. Alleen met een gekozen datum kan de planner een dagschema zoeken; fietsplaats is niet bevestigd.
+- **Vertrek en trein.** Bij een adres of apparaatlocatie zoekt de planner een nabije stad als trajectbegin als je zelf geen beginstad kiest. Exacte vertrekcoördinaten zitten niet in de pagina-URL, GPX of browseropslag. Bij fietsroutes kan iRail stations en verbindingen tonen. Alleen met een gekozen datum kan de planner een dagschema zoeken; fietsplaats is niet bevestigd.
 - **Openbare bronnen.** Routering start pas na je zoekactie. De kaart vraagt tegels van de gekozen route op volgens het [tegelbeleid van OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). Openbare diensten zijn niet gegarandeerd beschikbaar; een leeg resultaat betekent niet dat de route onmogelijk is.
 
 Test lokaal met `npm test`, `npm run build` en `npm run preview`. De Playwright-controle `node tests/planner-mobility-browser.mjs` test de vervoerskeuzes en GPX op desktop en telefoon met voorspelbare bronantwoorden.

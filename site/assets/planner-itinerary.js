@@ -270,7 +270,8 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   if (date && !validDay(date)) throw new RangeError('Kies een geldige datum.');
   const limit = Number.isInteger(options.limit) ? Math.max(1, Math.min(distanceRouteLimits.results, options.limit)) : distanceRouteLimits.results;
   const attempts = Number.isInteger(options.attempts) ? Math.max(1, Math.min(distanceRouteLimits.attempts, options.attempts)) : distanceRouteLimits.attempts;
-  const target = Math.max(2, min + (max - min) * .58);
+  const target = Number.isFinite(options.targetKm) && options.targetKm >= Math.max(2,min) && options.targetKm <= max
+    ? options.targetKm : Math.max(2, min + (max - min) * .58);
   const heading = finish ? bearingTo(start, finish) : 0;
   const long = target >= longTargetKm || (finish && approxKm(start, finish) >= longTargetKm);
   const candidates = new Set(), tracks = new Set(), trips = [];
@@ -378,10 +379,10 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   }
   signal?.throwIfAborted();
   const notes = trips.length ? [] : [
-    budget.aborted ? 'De routeplanner was niet op tijd klaar. Kies een ruimer bereik of een korter traject en probeer opnieuw.'
+    budget.aborted ? 'De routeplanner was niet op tijd klaar. Kies een andere afstand of een korter traject en probeer opnieuw.'
       : failedRoutes && failedRoutes === checkedRoutes ? 'De routeplanner kon de routes niet berekenen. Probeer opnieuw.'
-      : shape === 'loop' ? 'Geen lus gevonden binnen deze afstand. Maak het afstandsbereik ruimer of kies heen en terug.'
-      : 'Geen '+mobility.routeLabel.toLowerCase()+' gevonden binnen deze afstand. Maak het afstandsbereik ruimer.',
+      : shape === 'loop' ? 'Geen lus gevonden binnen deze afstand. Kies een andere afstand of eindplaats.'
+      : 'Geen '+mobility.routeLabel.toLowerCase()+' gevonden binnen deze afstand. Kies een andere afstand.',
   ];
   return { trips, notes, countCandidates: candidates.size, checkedRoutes, failedRoutes, ...(budget.aborted && { limited: true }) };
 }

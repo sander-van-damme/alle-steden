@@ -48,3 +48,8 @@ test('bad coordinates, unexpected links, ambiguous identities and feed failure a
   assert.throws(()=>normalizeGentPublicArt({}),/Ongeldig/);
   await assert.rejects(getGentPublicArt(city,{fetcher:async()=>new Response('',{status:503})}),/503/);
 });
+
+test('credit source names sort alphabetically without treating the copyright mark as a letter', () => {
+  const labels = creditLinks([liveCityCredit('wikidata'), liveCityCredit('osm'), liveCityCredit('erfg')]).map(({label}) => label);
+  assert.deepEqual(labels, ['Agentschap Onroerend Erfgoed', '© OpenStreetMap-bijdragers', 'Wikidata']);
+});

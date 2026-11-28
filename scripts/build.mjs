@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { Parser, Store } from 'n3';
 import { eligiblePublicLink } from '../functions/lib/link-check-policy.js';
 import { calendarPage, cityPage, indexPage, layout, plannerPage } from './pages.mjs';
-import { visitsPage } from './visits-page.mjs';
+import { visitsRedirect } from './visits-page.mjs';
 import { aboutPage, privacyPage, termsPage } from './info-pages.mjs';
 import { classifyRdfActivity } from '../site/assets/planner-activities.js';
 import { weeklyEventSessions } from './weekly-event-schedule.mjs';
@@ -326,7 +326,7 @@ await Promise.all([
   cp(source, resolve(output, 'data'), { recursive: true, filter: (path) => path === source || path.endsWith('.ttl') }),
   writePage('.', plannerPage(plannerCities, { home: true, featuredCities: featuredCities(plannerCities, routeCityBoundaries) })),
   writePage('steden', indexPage(cities)),
-  writePage('mijn-bezoeken', visitsPage(layout,cities)),
+  writePage('mijn-bezoeken', visitsRedirect()),
   writePage('planner', plannerPage(plannerCities)),
   writePage('kalender', calendarPage(calendarCatalog)),
   writePage('over', aboutPage(layout)),

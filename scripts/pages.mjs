@@ -1,12 +1,16 @@
+import { antwerpToiletsSource } from '../site/assets/antwerp-toilets.js';
+import { brusselsToiletsSource } from '../site/assets/brussels-toilets.js';
+import { brusselsPumpsSource } from '../site/assets/brussels-pumps.js';
+import { brusselsWaterSource } from '../site/assets/brussels-water.js';
+import { forestNoticeSource } from '../site/assets/route-forest-notices.js';
+import { ravelNoticeSource } from '../site/assets/ravel-source.js';
 import { mobilityIcon, mobilityModes } from '../site/assets/planner-mobility.js';
 import { routeServicesSource } from '../site/assets/route-services.js';
-import { allSourcesLink, regionBoundaryCredit, sourceSection } from './source-section.mjs';
-import { locationSearch } from './location-template.mjs';
+import { sourceSection } from './source-section.mjs';
 import { calendarMain, calendarHead } from './calendar-template.mjs';
 import { cityDirectoryMap } from './city-directory-map.mjs';
 import { routeCityBoundaryCredit } from '../site/assets/route-city-passages.js';
 
-import { coarseItineraryKm, itineraryDistanceSteps, maximumItineraryKm, minimumItineraryMaxKm, sliderIndexForKm } from '../site/assets/planner-distance-scale.js';
 import { visitorUrl } from '../site/assets/sources.js';
 import { creditLinks, staticCityCredit } from '../site/assets/city-credits.js';
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -33,7 +37,7 @@ export function layout({ title, main, script = '', active = '' }) {
   <header class="top">
     <div class="wrap top-inner">
       <a class="brand" href="/">${brandMark}Alle Steden</a>
-      <nav aria-label="Hoofdnavigatie"><a href="/"${active === 'planner' ? ' aria-current="page"' : ''}>Planner</a><a href="/steden/"${active === 'cities' ? ' aria-current="page"' : active === 'city-detail' ? ' aria-current="location"' : ''}>Steden</a><a href="/kalender/"${active === 'calendar' ? ' aria-current="page"' : ''}>Kalender</a><a href="/mijn-bezoeken/"${active === 'visits' ? ' aria-current="page"' : ''}>Mijn bezoeken</a></nav>
+      <nav aria-label="Hoofdnavigatie"><a href="/"${active === 'planner' ? ' aria-current="page"' : ''}>Planner</a><a href="/steden/"${active === 'cities' ? ' aria-current="page"' : active === 'city-detail' ? ' aria-current="location"' : ''}>Steden</a><a href="/kalender/"${active === 'calendar' ? ' aria-current="page"' : ''}>Kalender</a></nav>
     </div>
   </header>
   ${main}
@@ -49,15 +53,10 @@ export function calendarPage(catalog) {
   return layout({ title: 'Kalender · Alle Steden', active: 'calendar', script: calendarHead, main: calendarMain(catalog) });
 }
 
-function itinerarySlider(id, label, floor, km) {
-  const last = itineraryDistanceSteps.length - 1;
-  const first = sliderIndexForKm(floor);
-  const marker = 100 * (sliderIndexForKm(coarseItineraryKm) - first) / (last - first);
-  return `<div class="itinerary-slider-scale">
-    <input id="itinerary-${id}-slider" aria-label="${label}" aria-valuetext="${km} km" type="range" min="${first}" max="${last}" value="${sliderIndexForKm(km)}">
-    <span class="itinerary-slider-axis" aria-hidden="true" style="--breakpoint:${marker}%">
-      <span class="itinerary-slider-breakpoint">${coarseItineraryKm} km</span>
-    </span>
+function plannerPlace(id, label, placeholder, options='') {
+  return `<div class="itinerary-place" data-planner-place="${id}">
+    <label for="itinerary-${id}">${label}<input id="itinerary-${id}" type="text" placeholder="${placeholder}" autocomplete="off" maxlength="${id==='origin'?150:100}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itinerary-${id}-choices" ${options}></label>
+    <ul role="listbox" aria-label="Suggesties voor ${label.toLowerCase()}" id="itinerary-${id}-choices" class="itinerary-suggestions" hidden></ul>
   </div>`;
 }
 
@@ -75,9 +74,27 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
     </a></li>`).join('')}</ul>
     <a class="planner-featured-more" href="/steden/">Bekijk alle steden ${arrow}</a>
   </section>` : '';
-  const boundaryCredit = ` <a href="${routeCityBoundaryCredit.href}">${routeCityBoundaryCredit.label}</a> (<a href="${routeCityBoundaryCredit.license}" rel="license">CC BY 4.0</a>),`;
-  const cityOptions = [...cities].sort((a,b)=>a.name.localeCompare(b.name,'nl-BE'))
-    .map(city => `<option value="${escapeHtml(city.name)}"></option>`).join('');
+  const cc='https://creativecommons.org/licenses/by/4.0/';
+  const sources=[
+    ['BeSt / FOD BOSA','https://opendata.bosa.be/index.nl.html','CC BY 4.0',cc],
+    ['BRouter','https://brouter.de/brouter-web/'],
+    ['Brussel Mobiliteit · Fietspompen',brusselsPumpsSource.url,'CC0',brusselsPumpsSource.license,'brusselsPumps'],
+    ['bron stad Antwerpen · toiletten',antwerpToiletsSource.url,'Gratis Open Data Licentie',antwerpToiletsSource.license,'antwerpToilets'],
+    ['ChasseOnWeb · SPW / DNF',forestNoticeSource.metadata,'CC BY 4.0',forestNoticeSource.license],
+    ['Digitaal Vlaanderen · adressuggesties Brussel','https://www.vlaanderen.be/datavindplaats/catalogus/geolocation-service'],
+    ['Eurostat GISCO · adressuggesties','https://gisco-services.ec.europa.eu/addressapi/docs/'],
+    ['iRail','https://docs.irail.be/#stations'],
+    [routeCityBoundaryCredit.label,routeCityBoundaryCredit.href,'CC BY 4.0',routeCityBoundaryCredit.license],
+    ['OpenStreetMap-bijdragers','https://www.openstreetmap.org/copyright'],
+    ['Pin je punt · Toerisme Vlaanderen',routeServicesSource.url],
+    ['RAVeL · Service public de Wallonie',ravelNoticeSource.metadata,'CC BY 4.0',ravelNoticeSource.license],
+    [brusselsWaterSource.label,brusselsWaterSource.url,'CC0',brusselsWaterSource.license,'brusselsWater'],
+    [brusselsToiletsSource.label,brusselsToiletsSource.url,'CC BY 4.0',brusselsToiletsSource.license,'brusselsToilets'],
+    ['Wikidata','https://www.wikidata.org/'],
+  ].sort(([left],[right])=>left.localeCompare(right,'nl-BE'));
+  const lastBase=sources.findLastIndex(entry=>!entry[4]);
+  const plannerCredits=sources.map(([label,url,license,terms,facility],index)=>
+    `<li${facility ? ` data-facility-credit="${facility}" hidden` : ''}><a href="${url}">${escapeHtml(label)}</a>${license ? ` (<a href="${terms}" rel="license">${license}</a>)` : ''}<span data-credit-separator>${!facility&&index!==lastBase?', ':''}</span></li>`).join('');
   return layout({
     title: 'Routeplanner · Alle Steden',
     active: 'planner',
@@ -89,169 +106,125 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
       <section id="planner-itinerary" aria-labelledby="planner-itinerary-title">
         <form id="planner-itinerary-form" class="planner-panel itinerary-form" aria-labelledby="planner-itinerary-title">
           <h2 id="planner-itinerary-title" class="visually-hidden">Je route maken</h2>
-              <div class="itinerary-mobility-fields">
-                <div class="itinerary-origin-group">
-                <div class="itinerary-origin-wrap">
-                  <label for="itinerary-origin"><span class="itinerary-icon-label">${mobilityIcon("pin")} Vanwaar vertrek je?</span>
-                    <input id="itinerary-origin" type="text" list="itinerary-city-list" placeholder="Stad of Straat 12, 9000" autocomplete="off" maxlength="150" aria-describedby="itinerary-location-note">
-                  </label>
-                  <button type="button" class="itinerary-location-button" id="itinerary-use-location">Gebruik mijn locatie</button>
-                  <span id="itinerary-location-status" role="status" class="planner-hint"></span>
-                  <span id="itinerary-nearby-start" class="planner-hint" hidden>Als je geen beginstad kiest, start de route in een nabije stad.</span>
-                </div>
-                <p class="planner-hint" id="itinerary-location-note" hidden><span id="itinerary-address-note">Bij Bereken route zoekt BeSt je ingevoerde adres op. </span><span id="itinerary-coordinate-note">Voor de fietsverbinding naar of van je vertrekpunt krijgt BRouter de exacte coördinaten en bewaart die tijdelijk.</span> <a href="/privacy/">Privacy</a></p>
-                </div>
-                <fieldset class="itinerary-mode-picker">
-                  <legend>Met wat ga je op pad?</legend>
-                  <div class="itinerary-mode-options">
-                    ${Object.entries(mobilityModes).map(([mode,config])=>`<label class="itinerary-mode">
-                      <input name="itineraryMode" type="radio" value="${mode}" ${mode==='cycle'?'checked':''}>
-                      <span>${mobilityIcon(mode)}${config.label}</span>
-                    </label>`).join('')}
-                  </div>
-                  <p id="itinerary-mode-hint" class="planner-hint">${mobilityModes.cycle.hint}</p>
-                </fieldset>
-                <div class="itinerary-day-fields">
-                <label for="itinerary-date"><span class="itinerary-icon-label">${mobilityIcon("calendar")} Wanneer? <small class="itinerary-optional">Optioneel</small></span>
-                  <input type="date" id="itinerary-date" name="itineraryDate">
-                </label>
-                <label for="itinerary-departure" id="itinerary-departure-field" hidden>Om hoe laat vertrek je?
-                  <input type="time" id="itinerary-departure" value="09:00" disabled>
-                </label>
-                </div>
+          <section class="itinerary-step" id="itinerary-step-one" aria-labelledby="itinerary-departure-title">
+            <h3 id="itinerary-departure-title" tabindex="-1"><small>1/2</small> Vertrek</h3>
+            <div class="itinerary-mobility-fields">
+              <div class="itinerary-origin-group">
+                ${plannerPlace('origin','Vanwaar vertrek je?','Stad of adres','aria-describedby="itinerary-location-note"')}
+                <p id="itinerary-location-status" role="status" class="planner-hint" hidden></p>
+                <p class="planner-hint" id="itinerary-location-note" hidden><span id="itinerary-address-note">Voor adressuggesties sturen we je zoektekst door. </span><a href="/privacy/">Privacy</a></p>
               </div>
-          <div class="itinerary-essentials">
-            <div class="itinerary-journey-fields">
-              <div class="itinerary-point">
-                <span aria-hidden="true" class="itinerary-point-index">A</span>
-                <label for="itinerary-start"><span class="itinerary-icon-label">${mobilityIcon("city")} Beginstad van je route <small class="itinerary-optional">Optioneel</small></span>
-                  <input id="itinerary-start" type="text" list="itinerary-city-list" placeholder="Laat de planner kiezen" autocomplete="off" maxlength="100">
-                </label>
-              </div>
-              <fieldset class="itinerary-point itinerary-end-point">
-                <legend class="visually-hidden">Waar wil je eindigen?</legend>
-                <span aria-hidden="true" class="itinerary-point-index">B</span>
-                <div>
-                  <p aria-hidden="true" class="itinerary-end-label">Waar wil je eindigen?</p>
-                  <div class="itinerary-finish">
-                    <label><input name="itineraryFinish" type="radio" value="any" checked><span>Maakt niet uit</span></label>
-                    <label><input name="itineraryFinish" type="radio" value="loop"><span>Terug naar vertrek</span></label>
-                    <label><input name="itineraryFinish" type="radio" value="specific"><span>In een stad</span></label>
-                  </div>
-                  <label id="itinerary-end-field" for="itinerary-end" hidden>Eindstad
-                    <input id="itinerary-end" type="text" list="itinerary-city-list" placeholder="Typ een stad" autocomplete="off" maxlength="100" disabled>
-                  </label>
+              <fieldset class="itinerary-mode-picker">
+                <legend class="visually-hidden">Vervoer</legend>
+                <div class="itinerary-mode-options">
+                  ${['cycle','walk'].map(mode=>`<label class="itinerary-mode">
+                    <input name="itineraryMode" type="radio" value="${mode}" ${mode==='cycle'?'checked':''}>
+                    <span>${mobilityIcon(mode)}${mobilityModes[mode].label}</span>
+                  </label>`).join('')}
                 </div>
               </fieldset>
-              <datalist id="itinerary-city-list">${cityOptions}</datalist>
-
             </div>
-            <fieldset class="planner-distance itinerary-distance">
-              <legend><span class="itinerary-icon-label">${mobilityIcon("distance")} <span id="itinerary-distance-label">Fietsafstand</span></span></legend>
-              <div class="planner-controls planner-range-controls">
-                <div class="planner-slider-label">
-                  <label for="itinerary-min-km">Minimaal</label>
-                  <div class="itinerary-km-field">
-                    <input id="itinerary-min-km" aria-label="Minimale fietsafstand in kilometer" type="number" inputmode="numeric" min="0" max="${maximumItineraryKm}" step="1" value="15" required>
-                    <span aria-hidden="true">km</span>
-                  </div>
-                  ${itinerarySlider('min', 'Minimale fietsafstand', 0, 15)}
-                </div>
-                <div class="planner-slider-label">
-                  <label for="itinerary-max-km">Maximaal</label>
-                  <div class="itinerary-km-field">
-                    <input id="itinerary-max-km" aria-label="Maximale fietsafstand in kilometer" type="number" inputmode="numeric" min="${minimumItineraryMaxKm}" max="${maximumItineraryKm}" step="1" value="45" required>
-                    <span aria-hidden="true">km</span>
-                  </div>
-                  ${itinerarySlider('max', 'Maximale fietsafstand', minimumItineraryMaxKm, 45)}
-                </div>
+            <button type="button" class="button primary itinerary-next" id="itinerary-next" disabled>Verder <span aria-hidden="true">→</span></button>
+          </section>
+          <section class="itinerary-step itinerary-route-preferences" id="itinerary-step-two" aria-labelledby="itinerary-preferences-title" hidden>
+            <h3 id="itinerary-preferences-title" tabindex="-1"><small>2/2</small> Je route</h3>
+            <p class="itinerary-trip-summary" id="itinerary-trip-summary"></p>
+            <p class="planner-hint itinerary-coordinate-note" id="itinerary-coordinate-note" hidden>Voor fietsstukken van of naar het station krijgt BRouter je coördinaten. <a href="/privacy/">Privacy</a></p>
+            <div class="itinerary-simple-grid">
+              <div>
+                <label for="itinerary-date-choice">Wanneer?
+                  <select id="itinerary-date-choice"><option value="any">Maakt niet uit</option><option value="date">Op een datum</option></select>
+                </label>
+                <label id="itinerary-date-field" for="itinerary-date" hidden>Datum
+                  <input type="date" id="itinerary-date" name="itineraryDate" disabled>
+                </label>
+                <label for="itinerary-departure" id="itinerary-departure-field" hidden>Vertrekuur
+                  <input type="time" id="itinerary-departure" value="09:00" disabled>
+                </label>
               </div>
-            </fieldset>
-          </div>
-          <div class="itinerary-actions">
+              <label for="itinerary-target-km"><span id="itinerary-distance-label">Hoeveel wil je fietsen?</span>
+                <span class="itinerary-target-control"><span>Rond</span><input id="itinerary-target-km" type="number" inputmode="numeric" min="2" max="500" step="1" value="30" required aria-label="Richtafstand in kilometer"><span aria-hidden="true">km</span></span>
+              </label>
+              <div>
+                <label for="itinerary-start-choice">Begin van de route
+                  <select id="itinerary-start-choice"><option value="any">Maakt niet uit</option><option value="specific">In een stad</option></select>
+                </label>
+                <div id="itinerary-start-field" hidden>${plannerPlace('start','Beginstad','Typ een stad','disabled')}</div>
+              </div>
+              <div>
+                <label for="itinerary-finish">Einde van de route
+                  <select id="itinerary-finish"><option value="any">Maakt niet uit</option><option value="loop">Terug naar het begin</option><option value="specific">In een stad</option></select>
+                </label>
+                <div id="itinerary-end-field" hidden>${plannerPlace('end','Eindstad','Typ een stad','disabled')}</div>
+              </div>
+            </div>
+          </section>
+          <div class="itinerary-actions" id="itinerary-step-actions" hidden>
+            <button type="button" class="button" id="itinerary-back">Terug</button>
             <button type="submit" id="itinerary-build" class="button primary" disabled>Bereken route <span aria-hidden="true">→</span></button>
           </div>
           <p id="itinerary-form-error" class="planner-hint itinerary-form-error" role="status"></p>
           <p id="planner-itinerary-status" class="planner-status" role="status"></p>
           <a id="itinerary-show-result" href="#planner-itinerary-result" hidden>Bekijk je route <span aria-hidden="true">↓</span></a>
-          <details class="itinerary-advanced" id="itinerary-advanced">
-            <summary>Route verfijnen · tussensteden en stops</summary>
-            <div class="itinerary-advanced-body">
-            <label for="itinerary-stop-budget" class="itinerary-budget">Tijd voor stops
-              <select id="itinerary-stop-budget">
-                <option value="">Geen voorkeur</option><option value="15">15 minuten</option>
-                <option value="45">45 minuten</option><option value="90">90 minuten</option>
-              </select>
-            </label>
-
-              <fieldset class="itinerary-via-fields">
-                <legend><span class="itinerary-icon-label">${mobilityIcon("city")} Via welke steden? <small class="itinerary-optional">Optioneel</small></span></legend>
-                <label for="itinerary-via-first">Eerste tussenstad
-                  <input id="itinerary-via-first" type="text" list="itinerary-city-list" placeholder="Typ een stad" autocomplete="off" maxlength="100">
-                </label>
-                <label for="itinerary-via-next">Tweede tussenstad
-                  <input id="itinerary-via-next" type="text" list="itinerary-city-list" placeholder="Typ een stad" autocomplete="off" maxlength="100">
-                </label>
-              </fieldset>
-              <fieldset class="planner-activities itinerary-activities">
-                <legend>Wat wil je bezoeken?</legend>
-                <div class="planner-activity-options">
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="museum" checked> Musea</label>
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="heritage" checked> Erfgoed</label>
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="nature" checked> Natuur</label>
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="culture" checked> Cultuur</label>
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="event" checked> Evenementen</label>
-                  <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="other" checked> Overige</label>
-                </div>
-                <label class="planner-check"><input type="checkbox" id="itinerary-scheduled-only"> Alleen met bevestigde bezoekuren</label>
-              </fieldset>
-            </div>
-          </details>
           <noscript><p>De planner werkt met JavaScript. Je kunt wel de <a href="/steden/">stedenlijst</a> bekijken.</p></noscript>
         </form>
         <div id="planner-itinerary-result" role="region" aria-label="Je route" tabindex="-1" hidden></div>
+        <section id="itinerary-refinements" class="planner-panel itinerary-refinements" aria-label="Je route aanpassen" hidden>
+            <details class="itinerary-advanced" id="itinerary-advanced">
+              <summary>Route aanpassen</summary>
+              <div class="itinerary-advanced-body">
+                <fieldset class="itinerary-via-fields">
+                  <legend>Tussensteden</legend>
+                  ${plannerPlace('via-first','Eerste tussenstad','Typ een stad')}
+                  ${plannerPlace('via-next','Tweede tussenstad','Typ een stad')}
+                </fieldset>
+                <fieldset class="planner-activities itinerary-activities">
+                  <legend>Wat wil je bezoeken?</legend>
+                  <div class="planner-activity-options">
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="museum" checked> Musea</label>
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="heritage" checked> Erfgoed</label>
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="nature" checked> Natuur</label>
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="culture" checked> Cultuur</label>
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="event" checked> Evenementen</label>
+                    <label class="planner-check"><input type="checkbox" name="itineraryActivity" value="other" checked> Overige</label>
+                  </div>
+                  <label class="planner-check"><input type="checkbox" id="itinerary-scheduled-only"> Alleen met bevestigde bezoekuren</label>
+                </fieldset>
+                <button class="button" id="itinerary-refine-submit" type="submit" form="planner-itinerary-form">Pas route aan</button><p id="itinerary-refine-status" class="planner-hint" role="status"></p>
+              </div>
+            </details>
+        </section>
       </section>
       ${featured}
-      ${sourceSection(`<p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>, <a href="https://brouter.de/brouter-web/">BRouter</a>, <a href="https://www.wikidata.org/">Wikidata</a>, <a href="https://docs.irail.be/#stations">iRail</a>, <a href="https://opendata.bosa.be/index.nl.html">BeSt / FOD BOSA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>), <a href="https://www.chasseonweb.be/">ChasseOnWeb</a>, <a href="https://ravel.wallonie.be/">RAVeL</a> (SPW · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>),${boundaryCredit} <a href="${routeServicesSource.url}">Pin je punt · Toerisme Vlaanderen</a>. ${allSourcesLink}.</p>`)}
+      ${sourceSection(`<ul role="list" id="planner-credits">${plannerCredits}</ul>`)}
     </main>`,
   });
 }
 
 export function indexPage(cities) {
-  const cards = cities.map(({ name, names, slug, region, province }) => `
-    <li class="city-card" data-city-slug="${escapeHtml(slug)}" data-names="${escapeHtml(names.join(' '))}" data-region="${escapeHtml(region)}" data-province="${escapeHtml(province ?? '')}">
+  const cards = cities.map(({ name, slug, region, province }) => `
+    <li class="city-card" data-city-slug="${escapeHtml(slug)}">
       <a href="/steden/${slug}/">
         <span><strong>${escapeHtml(name)}</strong><small>${escapeHtml(province ?? region)}</small></span>
-
       </a>
+      <span data-visit-city="${escapeHtml(slug)}" data-visit-city-name="${escapeHtml(name)}"></span>
     </li>`).join('');
 
   return layout({
     title: 'Steden · Alle Steden',
     active: 'cities',
-    script: '<link rel="stylesheet" href="/assets/city-directory.css"><link rel="stylesheet" href="/assets/location-search.css"><script type="module" src="/assets/filter.js"></script>',
+    script: '<link rel="stylesheet" href="/assets/city-directory.css"><script type="module" src="/assets/filter.js"></script>' + visitsAssets,
     main: `<main id="inhoud" class="wrap home">
       <section id="steden" class="directory" aria-labelledby="directory-title">
         <header class="directory-heading">
           <h1 id="directory-title">Steden van België</h1>
-          <p id="count" role="status">${cities.length} steden</p>
         </header>
-        <p class="directory-scope">Gemeenten met een officiële stadstitel.</p>
-        <form id="filters" class="filters" role="search" hidden>
-          ${locationSearch('query')}
-        </form>
-        <p id="empty" class="source-status" hidden>Geen steden gevonden. Zoek op een andere plaatsnaam, streek of provincie.</p>
         <div class="directory-workspace">
           ${cityDirectoryMap(cities, escapeHtml)}
-          <div class="directory-list"><h2 id="city-list-heading" tabindex="-1">Op naam</h2><ul class="city-grid" id="city-list">${cards}</ul></div>
+          <div class="directory-list"><h2 class="visually-hidden" id="city-list-heading">Op naam</h2><ul class="city-grid" id="city-list" aria-labelledby="city-list-heading">${cards}</ul></div>
         </div>
       </section>
-      <aside class="field-note" aria-label="Uit de stedengids">
-        <img src="/assets/graslei-gent.webp" alt="Historische gevels langs de Graslei in Gent, aan de Leie" width="1120" height="840" loading="lazy" decoding="async">
-        <div><h2>De Graslei in Gent</h2><p>Historische gevels aan de Leie.</p>
-        <a href="/steden/gent/">Naar de stadsfiche van Gent ${arrow}</a></div>
-      </aside>
-      ${sourceSection(`<p>${regionBoundaryCredit}</p><p>Steden en locaties: <a href="https://www.wikidata.org/">Wikidata</a>. Foto van de Graslei: <a href="https://commons.wikimedia.org/wiki/File:The_Graslei,_Gent.jpg">Poliphilo</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0</a>).</p><p><a href="/over/#streekindeling">Bronnen voor de streekindeling</a>.</p>`)}
+      ${sourceSection(`<p><a href="https://simplemaps.com/gis/country/be">SimpleMaps</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>; gewestgrenzen, coördinaten afgerond), <a href="https://www.wikidata.org/">Wikidata</a> (steden en locaties).</p>`)}
     </main>`,
   });
 }

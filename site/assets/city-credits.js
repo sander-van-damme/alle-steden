@@ -71,5 +71,6 @@ export function creditLinks(credits) {
       group.terms.push({ href: url, type, label: named });
     }
   }
-  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'nl-BE'));
+  const name = ({ label }) => label.replace(/^©\s*/u, '');
+  return [...groups.values()].sort((a, b) => name(a).localeCompare(name(b), 'nl-BE'));
 }

@@ -5,7 +5,7 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { activate, build, desktop, downloadGpx, loc, openAdvanced, phone, selected, wirePage, withPlanner, chooseEnd } from './planner-browser-support.mjs';
+import { activate, build, desktop, downloadGpx, loc, openAdvanced, phone, selected, wirePage, withPlanner, chooseEnd, chooseDate, setTarget, proceed, back } from './planner-browser-support.mjs';
 
 const prefix = '/alle-steden';
 const port = Number(process.env.GITHUB_PAGES_TEST_PORT ?? 4181);
@@ -45,7 +45,7 @@ try {
       await page.getByRole('heading',{name:'Plan je route'}).waitFor();
       await activate(page,page.getByRole('link',{name:'Bekijk alle steden'}));
       await page.waitForURL(local + prefix + '/steden/');
-      await page.locator('#query').fill('aat');
+      assert.equal(await page.locator('#query').count(),0);
       const card = page.locator('[data-city-slug="aat"] > a');
       const mapPin = page.locator('[data-city-pin="aat"]');
       for (const target of [card, mapPin]) assert.equal(await target.getAttribute('href'), prefix + '/steden/aat/');
@@ -67,9 +67,9 @@ try {
       assert.equal(new URL(page.url()).pathname, prefix + '/planner/');
       await page.locator(loc.build + ':enabled').waitFor();
       assert.equal(await page.locator(loc.start).inputValue(), 'Aat');
-      await openAdvanced(page);
-      await chooseEnd(page,'lessen');
-      await page.locator(loc.date).fill('2026-11-29');
+
+      await chooseEnd(page,'lessen'); await setTarget(page,24);
+      await chooseDate(page,'2026-11-29');
       await build(page);
       const trip = selected(page);
       await trip.waitFor();

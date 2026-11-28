@@ -1,19 +1,15 @@
-import { sitePath } from './site-paths.js';
 import { changeVisit, matchesPlace, parseVisits, visitIdentity, visitStorageKey } from './visits-store.js';
 
-const profile = document.querySelector('[data-visit-profile]');
 const overview = document.querySelector('#steden');
 const cityPage = document.querySelector('main[data-city]');
 const places = cityPage?.querySelector('[data-visit-places], [data-live-places]');
 const buttons = new WeakMap();
 const anchorPrefix = /^[\w.:-]{1,210}$/;
-const sort = (a,b) => a.name.localeCompare(b.name,'nl-BE');
 const create = (tag, text) => {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
   return el;
 };
-const cityHref = ({ slug }) => sitePath('/steden/' + slug + '/');
 let available = true, state, focusedPlace = null;
 
 function read() {
@@ -26,7 +22,7 @@ const flash = create('p');
 flash.className = 'visits-storage-note';
 flash.setAttribute('role', 'status');
 flash.hidden = true;
-const target = profile?.querySelector('header') ?? cityPage?.querySelector('header') ?? overview?.querySelector('header');
+const target = cityPage?.querySelector('header') ?? overview?.querySelector('header');
 target?.append(flash);
 
 function save(kind, item) {
@@ -56,7 +52,8 @@ function button(host, kind, item, key) {
     const icon = create('span');
     icon.className = 'visits-toggle-icon';
     icon.setAttribute('aria-hidden', 'true');
-    control.append(icon, create('span'));
+    control.append(icon);
+    if (kind === 'place') control.append(create('span'));
     host.append(control);
   }
   buttons.set(control, { kind, item });
@@ -65,8 +62,9 @@ function button(host, kind, item, key) {
   control.setAttribute('aria-pressed', String(checked));
   // The accessible name of a toggle stays constant when its state changes.
   control.setAttribute('aria-label', item.name + ' als bezocht markeren');
+  control.title = checked ? 'Bezocht' : 'Markeer als bezocht';
   control.children[0].textContent = checked ? '✓' : '+';
-  control.children[1].textContent = checked ? 'Bezocht' : 'Afvinken';
+  if (control.children[1]) control.children[1].textContent = checked ? 'Bezocht' : 'Afvinken';
 }
 function currentPlace(card) {
   const anchor = [...card.children].find((el) => el.id.startsWith('bron-'))?.id ?? '';
@@ -76,56 +74,6 @@ function currentPlace(card) {
   const heading = card.querySelector(':scope > h3');
   const name = (heading?.querySelector('a')?.textContent ?? heading?.textContent)?.trim();
   return id && name ? { city, id, aliases, name, anchor:anchorPrefix.test(anchor) ? anchor : '' } : null;
-}
-const picker = profile?.querySelector('[data-visit-picker]');
-const select = picker?.querySelector('select');
-function renderProfile() {
-  if (!profile) return;
-  const cities = [...state.cities].sort(sort);
-  const places = [...state.places].sort((a,b) => sort(a.city,b.city) || sort(a,b));
-  const active = document.activeElement;
-  const previous = active?.closest('.visits-list') ? [...active.closest('.visits-list').querySelectorAll('button')].indexOf(active) : -1;
-  const oldList = active?.closest('.visits-list');
-  const make = (kind, item) => {
-    const li = create('li'), name = create('span'), link = create('a', item.name);
-    link.href = kind === 'city' ? cityHref(item) : cityHref(item.city) + (item.anchor ? '#' + encodeURIComponent(item.anchor) : '#places');
-    name.append(link);
-    if (kind === 'place') name.append(create('small', item.city.name));
-    const remove = create('button', 'Verwijder');
-    remove.type = 'button';
-    remove.className = 'visits-toggle visits-toggle-action';
-    remove.disabled = !available;
-    remove.setAttribute('aria-label', 'Verwijder ' + item.name + ' uit mijn bezoeken');
-    buttons.set(remove, { kind,item });
-    li.append(name,remove);
-    return li;
-  };
-  const cityList = profile.querySelector('[data-visit-cities]');
-  const placeList = profile.querySelector('[data-visit-places-list]');
-  cityList.replaceChildren(...cities.map((item) => make('city',item)));
-  placeList.replaceChildren(...places.map((item) => make('place',item)));
-  profile.querySelector('[data-visit-city-count]').textContent = cities.length
-    ? cities.length === 1 ? '1 stad' : cities.length + ' steden'
-    : available ? 'Nog geen steden afgevinkt.' : '';
-  profile.querySelector('[data-visit-place-count]').textContent = places.length
-    ? places.length === 1 ? '1 plek' : places.length + ' plekken'
-    : available ? 'Nog geen plekken afgevinkt.' : '';
-  const marked = new Set(cities.map(({ slug }) => slug));
-  for (const pin of profile.querySelectorAll('[data-visit-pin]')) {
-    pin.toggleAttribute('data-visited', marked.has(pin.dataset.visitPin));
-  }
-  for (const pin of profile.querySelectorAll('[data-visit-pin][data-visited]')) pin.parentNode.append(pin);
-  profile.querySelector('#visits-map-title').textContent = 'Kaart van bezochte steden in België: ' + cities.length;
-  if (picker) picker.hidden = !available;
-  if (select) {
-    for (const option of select.options) if (option.value) option.disabled = marked.has(option.value);
-    if (marked.has(select.value)) select.value = '';
-  }
-  if (previous >= 0 && oldList) {
-    const remaining = [...oldList.querySelectorAll('button:not(:disabled)')];
-    (remaining[Math.min(previous, remaining.length - 1)] ?? (oldList === cityList && available ? select :
-      profile.querySelector('.visits-help a')))?.focus({ preventScroll:true });
-  }
 }
 function sync() {
   flash.textContent = available ? '' : 'Je browser kan bezoeken nu niet bewaren. Controleer de instellingen voor browseropslag.';
@@ -145,28 +93,27 @@ function sync() {
     const next = replacements.find((control) => !control.closest('[hidden]') && matchesPlace(buttons.get(control).item, saved.item));
     next?.focus({ preventScroll:true });
   }
-  if (overview) for (const pin of overview.querySelectorAll('[data-city-pin]')) {
-    pin.toggleAttribute('data-visit-marked', state.cities.some(({ slug }) => slug === pin.dataset.cityPin));
+  if (overview) {
+    const marked = new Set(state.cities.map(({ slug }) => slug));
+    for (const pin of overview.querySelectorAll('[data-city-pin]')) {
+      const visited = marked.has(pin.dataset.cityPin);
+      const name = pin.querySelector('title')?.textContent;
+      pin.toggleAttribute('data-visit-marked', visited);
+      if (name) pin.setAttribute('aria-label', visited ? name + ' (bezocht)' : name);
+    }
   }
-  renderProfile();
 }
-if (profile || cityPage || overview) {
+if (cityPage || overview) {
   document.addEventListener('focusin', (event) => { focusedPlace = event.target.dataset?.visitToggle === 'place' ? event.target : null; });
   document.addEventListener('click', (event) => {
     const control = event.target.closest?.('button');
     const entry = buttons.get(control);
     if (entry) save(entry.kind, entry.item);
   });
-  picker?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const chosen = select.selectedOptions[0];
-    if (chosen?.value && !chosen.disabled && !pressed('city', { slug:chosen.value })) {
-      save('city', { slug:chosen.value, name:chosen.textContent });
-    }
-  });
   window.addEventListener('storage', (event) => {
     if (event.key === visitStorageKey || event.key === null) { available = true; state = read(); sync(); }
   });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) { available = true; state = read(); sync(); } });
   if (places) new MutationObserver((records) => {
     if (records.some(({ addedNodes }) => [...addedNodes].some((node) => node.nodeType === 1 &&
       (node.matches('li') || node.id.startsWith('bron-'))))) sync();

@@ -1,12 +1,12 @@
-import { allSourcesLink, regionBoundaryCredit, sourceSection } from './source-section.mjs';
+import { sourceSection } from './source-section.mjs';
 import { locationSearch } from './location-template.mjs';
-import { calendarMap } from './calendar-map.mjs';
 import { calendarEvent, eventTime, labelDay, mergeCalendarEvents } from '../site/assets/calendar-core.js';
+import { creditLinks, staticCityCredit } from '../site/assets/city-credits.js';
 import { localToday } from '../site/assets/sources.js';
 
 const escape = (raw) => String(raw ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const weekdays = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
-export const calendarHead = '<link rel="stylesheet" href="/assets/calendar.css"><link rel="stylesheet" href="/assets/location-search.css"><link rel="stylesheet" href="/assets/calendar-map.css"><script type="module" src="/assets/calendar.js"></script>';
+export const calendarHead = '<link rel="stylesheet" href="/assets/calendar.css"><link rel="stylesheet" href="/assets/location-search.css"><script type="module" src="/assets/calendar.js"></script>';
 
 export function calendarMain({ cities, events }, now = new Date()) {
   const cityNames = Object.fromEntries(cities.map(({ slug, name }) => [slug, name]));
@@ -18,10 +18,15 @@ export function calendarMain({ cities, events }, now = new Date()) {
     <strong>${item.url ? `<a href="${escape(item.url)}">${escape(item.name)}</a>` : escape(item.name)}</strong>
     <span>${escape(cityNames[item.city])} · ${escape(eventTime(item))}</span>
   </li>`).join('')}</ul>` : '<p>Er staan nog geen toekomstige evenementen in het lokale overzicht.</p>';
+  const sourceItem = ({ label, href, references, terms }) => {
+    const labelHtml = href ? `<a href="${escape(href)}">${escape(label)}</a>` : escape(label);
+    return [labelHtml, ...references.map(escape), ...terms.map(({ href, type, label }) =>
+      `<a href="${escape(href)}"${type === 'license' ? ' rel="license"' : ''}>${escape(label)}</a>`)].join(' · ');
+  };
+  const credits = creditLinks(safeEvents.map(({ source }) => staticCityCredit(source)));
   return `<main id="inhoud" class="wrap calendar">
     <header class="calendar-intro">
       <h1>Kalender</h1>
-      <p>Evenementen in Belgische steden, per maand of per dag.</p>
     </header>
     <section id="calendar-fallback" aria-labelledby="calendar-fallback-title">
       <h2 id="calendar-fallback-title">Binnenkort in de steden</h2>
@@ -29,17 +34,6 @@ export function calendarMain({ cities, events }, now = new Date()) {
       ${fallback}
     </section>
     <div id="calendar-app" hidden>
-      <form class="calendar-filters" id="calendar-filters">
-        ${locationSearch('calendar-location')}
-        <div class="calendar-type">
-          <label for="calendar-category">Soort activiteit</label>
-          <div class="calendar-type-field">
-            <select name="category" id="calendar-category"><option value="">Alle soorten</option></select>
-            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
-          </div>
-        </div>
-      </form>
-      <div class="calendar-mobile-jump"><a href="#calendar-agenda-title">Naar de evenementen <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v11m-4-4 4 4 4-4"/></svg></a></div>
       <div class="calendar-workspace">
         <section class="calendar-sheet" aria-labelledby="calendar-month">
           <div class="calendar-toolbar">
@@ -56,25 +50,46 @@ export function calendarMain({ cities, events }, now = new Date()) {
             </div>
             <div id="calendar-grid" role="rowgroup"></div>
           </div>
-          <div class="calendar-key"><span class="calendar-day-count" aria-hidden="true">12</span> Aantal evenementen per dag</div>
-          ${calendarMap(escape)}
         </section>
         <section class="calendar-list-panel" aria-labelledby="calendar-agenda-title">
           <div class="calendar-list-heading">
-            <h2 id="calendar-agenda-title" tabindex="-1"></h2>
-            <button type="button" id="calendar-clear-day" hidden>Hele maand</button>
+            <h2 id="calendar-agenda-title"></h2>
+            <div class="calendar-agenda-actions">
+              <button type="button" id="calendar-clear-day" hidden>Hele maand</button>
+              <button class="calendar-icon-button" type="button" id="calendar-filter-toggle" aria-expanded="false" aria-controls="calendar-filters" aria-label="Filteren" title="Filteren">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 5h14M6 10h8m-5 5h2"/></svg>
+              </button>
+              <button class="calendar-icon-button" type="button" id="calendar-sort-toggle" aria-expanded="false" aria-controls="calendar-sort" aria-label="Sorteren" title="Sorteren">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 4v12m-3-3 3 3 3-3m2-8h6m-6 4h4m-4 4h2"/></svg>
+              </button>
+            </div>
           </div>
+          <form class="calendar-filters" id="calendar-filters" aria-label="Evenementen filteren" hidden>
+            <div class="calendar-type">
+              <label for="calendar-category">Soort activiteit</label>
+              <div class="calendar-type-field">
+                <select name="category" id="calendar-category"><option value="">Alle soorten</option></select>
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+              </div>
+            </div>
+            ${locationSearch('calendar-location')}
+          </form>
+          <div class="calendar-sort calendar-type" id="calendar-sort" hidden>
+            <label for="calendar-sort-by">Sorteer op</label>
+            <div class="calendar-type-field">
+              <select id="calendar-sort-by">
+                <option value="date">Begint het eerst</option><option value="near">Dichtstbij</option>
+              </select>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+            </div>
+          </div>
+          <p id="calendar-distance-note" class="calendar-status" role="status"></p>
           <p id="calendar-status" class="calendar-status" role="status"></p>
-          <div id="calendar-events"></div>
-          <button id="calendar-more" type="button" aria-controls="calendar-events" hidden>Toon meer</button>
+          <div id="calendar-events" aria-busy="true"></div>
         </section>
       </div>
-      <details class="calendar-sources"><summary>Over deze kalender</summary>
-        <p>Niet alle evenementen staan in deze kalender. Kies één stad om ook de stadsgebonden agenda’s te raadplegen. Kijk ook bij de organisator.</p>
-        <p>Alle tijden zijn Belgisch. Voor terugkerende markten tonen we de gewone uren. Controleer bij de organisator of de markt doorgaat en op dezelfde plek staat.</p>
-      </details>
     </div>
     <p id="calendar-load-error" class="calendar-load-error" role="status" hidden>De interactieve kalender kon niet laden. Je vindt hierboven wel een selectie van komende evenementen.</p>
-    ${sourceSection(`<ul role="list" id="calendar-sources" hidden></ul><p>${regionBoundaryCredit}</p><p>${allSourcesLink}.</p>`)}
+    ${sourceSection(`<ul role="list" id="calendar-sources">${credits.map((item, index) => `<li>${sourceItem(item)}${index < credits.length - 1 ? ', ' : ''}</li>`).join('')}</ul>`, { attributes: credits.length ? '' : ' hidden' })}
   </main>`;
 }
