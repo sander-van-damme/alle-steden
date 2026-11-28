@@ -42,3 +42,29 @@ wd:Q159838 a schema:City ;
     schema:endDate "2027-02-09"^^xsd:date ;
     schema:url <https://www.malmedy-tourisme.be/que-faire/cwarme-carnaval-de-malmedy-programme/> ;
     dcterms:source <https://www.ostbelgien.eu/en/events/fiche/2027-02-06/walloon-carnival-cwarme> .
+
+<#cite-de-noel-marche-2026> a schema:SaleEvent ;
+    schema:name "Kerstmarkt Cité de Noël in Malmedy"@nl ;
+    schema:genre "Kerstmarkt"@nl ;
+    schema:description "Kerstkraampjes op de esplanade van het Malmundarium. Open van donderdag tot en met zondag, tot 20 december. De ijspiste heeft een apart rooster."@nl ;
+    schema:location wd:Q159838 ;
+    schema:startDate "2026-11-26"^^xsd:date ;
+    schema:endDate "2026-12-20"^^xsd:date ;
+    schema:subEvent [ a schema:SaleEvent ; schema:startDate "2026-11-26T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-11-26T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-11-27T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-11-28T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-11-28T14:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-11-29T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-11-29T12:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-11-29T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-03T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-03T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-04T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-05T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-05T14:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-06T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-06T12:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-06T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-10T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-10T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-11T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-12T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-12T14:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-13T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-13T12:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-13T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-17T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-17T22:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-18T17:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-19T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-19T14:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-20T00:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:SaleEvent ; schema:startDate "2026-12-20T12:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-21T00:00:00+01:00"^^xsd:dateTime ] ;
+    schema:url <https://www.citedenoel.be/fr/marche> ;
+    dcterms:source <https://www.citedenoel.be/fr/marche> .
