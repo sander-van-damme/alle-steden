@@ -48,8 +48,12 @@
 .city-activity-status:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; margin-top: 1rem; }
 .city-activity-status .source-status { margin: 0; }
 @media (max-width: 38rem) {
-  .detail .city-heading { grid-template-columns: minmax(0, 1fr) clamp(4.6rem, 23vw, 6rem); }
+  .detail .city-heading { grid-template-columns: minmax(0, 1fr) clamp(4.6rem, 23vw, 6rem); padding-block-end:.4rem; }
+  .detail .city-heading .city-links { margin-top:.525rem; }
+  .detail .city-description { margin-top:.45rem; }
+  .city-cover { margin-top:.45rem; }
   .city-cover img { aspect-ratio: 16 / 9; }
+  .city-activity { margin-block-start:.6rem; }
 }
 @media (forced-colors: active) {
   .city-locator-region { fill: Canvas; stroke: CanvasText; }
