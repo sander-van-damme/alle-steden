@@ -1,3 +1,4 @@
+import { routeLoader } from './planner-loading.js';
 import { mobilityFor } from './planner-mobility.js';
 import { sitePath } from './site-paths.js';
 import { getJson } from './sources.js';
@@ -18,6 +19,9 @@ const status = document.querySelector('#planner-itinerary-status');
 const result = document.querySelector('#planner-itinerary-result');
 const showResult = document.querySelector('#itinerary-show-result');
 const refinements = document.querySelector('#itinerary-refinements');
+const refineStatus = refinements.querySelector('#itinerary-refine-status');
+const baseLoader = routeLoader(status);
+const refineLoader = routeLoader(refineStatus);
 
 showResult.addEventListener('click', event => {
   event.preventDefault();
@@ -45,6 +49,7 @@ function link(text,href) {
   const a=el('a',text); a.href=href; return a;
 }
 function setStatus(text,state='ready') {
+  if (state !== 'loading') { baseLoader.stop(); refineLoader.stop(); }
   status.textContent=text; status.dataset.state=state;
 }
 function duration(value) {
@@ -74,7 +79,7 @@ function clearSelection() {
 function reset(message='') {
   document.querySelector('.planner-featured')?.removeAttribute('hidden');
   refinements.hidden=true;
-  refinements.querySelector('#itinerary-refine-status').textContent='';
+  refineStatus.textContent='';
   search?.controller.abort(); search=null;
   clearSelection(); result.replaceChildren(); result.hidden=true; showResult.hidden=true; setStatus(message);
 }
@@ -450,7 +455,6 @@ function renderSelected(model,index) {
   void loadPassages(view); void loadPoi(view);
 }
 async function calculate(request,{refine=false}={}) {
-  const refineStatus=refinements.querySelector('#itinerary-refine-status');
   if(refine && search?.previous){const old=search;search=old.previous;old.controller.abort();}
   const previous=refine&&search?.trips.length ? search : null;
   if(previous && JSON.stringify(request.viaSlugs)===JSON.stringify(previous.request.viaSlugs)){
@@ -458,14 +462,20 @@ async function calculate(request,{refine=false}={}) {
     if(selected?.model===previous){ choices(selected); void loadPoi(selected); }
     else renderSelected(previous,previous.index);
     refineStatus.textContent='';
+    setStatus('Je route is klaar.','success');
     result.focus();
     return;
   }
   if(!previous)reset();
-  if(previous)refineStatus.textContent='Nieuwe route zoeken…';
   const model={request,controller:new AbortController(),trips:[],previous};search=model;
   const mobility=mobilityFor(request.mode);
-  setStatus(mobility.routeLabel+' zoeken…','loading');
+  const loadingMessage=mobility.routeLabel+' zoeken…';
+  baseLoader.stop(); refineLoader.stop();
+  setStatus(loadingMessage,'loading');
+  if(previous){
+    refineStatus.textContent='Nieuwe route zoeken…';
+    refineLoader.start(request.mode, refineStatus.textContent);
+  }else baseLoader.start(request.mode,loadingMessage);
   // Wait until the visitor asks for a route, but overlap the fixed same-origin
   // asset with routing. It receives no route or visit data. Do not cache errors.
   model.boundaryLoad=import('./route-city-passages.js').then(({loadRouteCityBoundaries})=>
@@ -474,6 +484,7 @@ async function calculate(request,{refine=false}={}) {
     if (request.originAddress) {
       const found=await geocodeDeparture(request.originAddress,{signal:model.controller.signal});
       delete request.originAddress; // Never retain the typed address in the trip model.
+      if(search!==model||model.controller.signal.aborted)return;
       if(found.state==='ok') {
         request.originCity={name:'Je vertrekpunt',lon:found.lon,lat:found.lat,privatePoint:true};
       } else {

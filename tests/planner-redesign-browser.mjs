@@ -5,7 +5,9 @@ await withPlanner(4819,async(browser,url)=>{
     const walking=config===phone;
     const page=await browser.newPage(config);
     page.setDefaultTimeout(9500);
-    const calls=await wirePage(page,{travel:()=>({length:walking?20000:34000})});
+    const release=Promise.withResolvers();
+    await page.emulateMedia({reducedMotion:walking?'reduce':'no-preference'});
+    const calls=await wirePage(page,{travel:async()=>{await release.promise;return {length:walking?20000:34000};}});
     await page.goto(url);
     await page.locator('#itinerary-build:enabled').waitFor();
     if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-form-'+config.viewport.width+'.png'});
@@ -24,8 +26,39 @@ await withPlanner(4819,async(browser,url)=>{
     await setTarget(page,walking?20:34);
     await page.locator('#itinerary-date').fill('2026-12-05');
     await page.locator('#itinerary-build').click();
+    const loader = page.locator('#planner-itinerary-form .itinerary-loading');
+    await loader.waitFor();
+    assert.equal(await loader.getAttribute('data-frame'),walking?'walk':'cycle');
+    assert.equal(await loader.getAttribute('aria-hidden'),'true');
+    const loaderBounds=await loader.boundingBox();
+    const submitBounds=await page.locator('#itinerary-build').boundingBox();
+    assert.ok(Math.abs(loaderBounds.y-submitBounds.y)<18 && loaderBounds.x>submitBounds.x,
+      'The loader stays beside the tapped button on desktop and mobile');
+    const status = page.locator('#planner-itinerary-status');
+    assert.equal(await status.getAttribute('role'),'status');
+    assert.match(await status.textContent(),walking?/Wandelroute zoeken/:/Fietsroute zoeken/);
+    if(walking) {
+      assert.equal(await loader.locator('svg').evaluate(el=>getComputedStyle(el).animationName),'none');
+      await page.locator('#itinerary-origin').fill('Eeklo');
+      await loader.waitFor({state:'hidden'});
+      assert.match(await status.textContent(),/Instellingen gewijzigd/);
+      await page.locator('#itinerary-origin').fill('Gent');
+      await page.keyboard.press('Escape');
+      await page.locator('#itinerary-build').click();
+      await loader.waitFor();
+      assert.equal(await loader.getAttribute('data-frame'),'walk');
+    } else {
+      await page.locator('#planner-itinerary-form .itinerary-loading[data-frame="museum"]').waitFor();
+      assert.match(await loader.innerText(),/museum/);
+      await page.locator('#planner-itinerary-form .itinerary-loading[data-frame="nature"]').waitFor();
+      assert.match(await loader.innerText(),/groen/);
+      assert.match(await status.textContent(),/Fietsroute zoeken/);
+    }
+    if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-laden-'+config.viewport.width+'.png'});
+    release.resolve();
     try {await page.locator('#planner-itinerary-result:visible').waitFor();}
     catch(error){console.log(calls.errors,await page.locator('#planner-itinerary-status').innerText(),calls.routes.length);throw error;}
+    assert.ok(await loader.isHidden());
     assert.ok(await page.locator('#edit-trip').isVisible());
     assert.ok(await page.locator('.planner-featured').isHidden());
     if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-resultaat-'+config.viewport.width+'.png'});

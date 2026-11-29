@@ -163,7 +163,7 @@
   padding: .33rem .68rem;
   color: var(--muted);
 }
-.planner-status[data-state="success"] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; padding:0; border:0; }
+.planner-status[data-state="success"], .planner-status[data-illustrated-loading], #itinerary-refine-status[data-illustrated-loading] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; padding:0; border:0; }
 #itinerary-show-result:not([hidden]) { display:inline-flex; min-height:44px; align-items:center; gap:.4em; text-decoration:underline; text-underline-offset:.16em; font-weight:650; }
 #planner-itinerary-result { scroll-margin-top:1rem; }
 .planner-status:empty { margin: 0; padding: 0; border: 0; }
@@ -339,6 +339,31 @@
 .itinerary-form-error:empty { display:none; }
 .itinerary-place input[aria-invalid="true"] { border-color:var(--planner-focus); }
 #planner-itinerary-status:empty { display: none; }
+.itinerary-loading:not([hidden]) {
+  display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center;
+  gap: .6rem; min-height: 2.75rem; margin: .65rem 0; color: var(--ink); font-weight: 650;
+}
+.itinerary-actions:has(.itinerary-loading:not([hidden])) {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center; gap: .4rem clamp(.45rem, 2vw, 1rem);
+}
+.itinerary-actions .itinerary-loading {
+  margin: 0; grid-template-columns: 1.8rem minmax(0, 1fr);
+  gap: .35rem; font-size: .9rem; line-height: 1.25;
+}
+.itinerary-actions .itinerary-loading-icon { width: 1.8rem; }
+.itinerary-loading-icon {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  color: var(--planner-focus);
+}
+.itinerary-loading-icon .planner-icon { width: 1.85rem; height: 1.85rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .itinerary-loading-icon .planner-icon { animation: itinerary-loader-arrive 350ms ease-out both; }
+}
+@keyframes itinerary-loader-arrive {
+  from { opacity: 0; transform: translateY(.28rem) scale(.9); }
+  to { opacity: 1; transform: none; }
+}
 #planner-itinerary-result:not(:empty) { margin-top: 1rem; }
 @media (min-width: 56rem) {
   .itinerary-essentials {

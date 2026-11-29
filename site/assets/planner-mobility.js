@@ -9,6 +9,8 @@ const iconPaths = {
   loop: '<path d="M6 7h10a4 4 0 0 1 0 8h-3M6 7l3-3M6 7l3 3m9 7H8a3 3 0 0 1-3-3"/>',
   calendar: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/>',
   city: '<path d="M3 20h18M5 20V9l7-4v15m0-9 7 3v6m-11-5v2m8 0v1"/>',
+  museum: '<path d="M3 9l9-5 9 5H3Zm2 11h14M7 10v7m5-7v7m5-7v7M4 17h16"/>',
+  nature: '<path d="m12 3-5 6h2l-5 6h5l-2 3h10l-2-3h5l-5-6h2l-5-6Zm0 15v4"/>',
   distance: '<path d="M4 17c0-6 7-2 7-8m-7 8v2h2m5-10c0-2 2-3 5-3h4m-3-3 3 3-3 3"/>',
 };
 export function mobilityIcon(name) {

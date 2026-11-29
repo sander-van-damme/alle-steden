@@ -173,8 +173,8 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
           <div class="itinerary-actions" id="itinerary-step-actions">
 
             <button type="submit" id="itinerary-build" class="button primary" disabled>Bereken route <span aria-hidden="true">→</span></button>
+            <p id="planner-itinerary-status" class="planner-status" role="status"></p>
           </div>
-          <p id="planner-itinerary-status" class="planner-status" role="status"></p>
           <a id="itinerary-show-result" href="#planner-itinerary-result" hidden>Bekijk je route <span aria-hidden="true">↓</span></a>
           <noscript><p>De planner werkt met JavaScript. Je kunt wel de <a href="/steden/">stedenlijst</a> bekijken.</p></noscript>
         </form>
