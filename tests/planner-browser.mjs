@@ -13,7 +13,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     await cityEntry(page,origin);
     assert.equal(await page.locator('[name=cityCount], #planner-city-count').count(),0);
     assert.doesNotMatch(await page.locator(loc.form).innerText(),/Aantal steden|2 steden|3 steden/);
-    assert.equal(await page.locator(loc.target).inputValue(),'30');
+    assert.equal(await page.locator(loc.target).getAttribute('aria-valuetext'),'30 kilometer');
     const boundaryRequests=[];
     if(!live)await page.route('**/assets/city-municipal-boundaries.json',route=>{
       boundaryRequests.push(new URL(route.request().url()));

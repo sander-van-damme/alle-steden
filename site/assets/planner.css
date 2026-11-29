@@ -580,8 +580,6 @@
 .itinerary-simple-grid input, .itinerary-place input { width:100%; min-width:0; min-height:2.75rem; }
 .itinerary-place, .itinerary-simple-grid label { min-width:0; }
 .itinerary-simple-grid [id$="-field"] { margin-top:.45rem; }
-.itinerary-target-control { display:flex; gap:.5rem; align-items:center; min-height:2.75rem; }
-.itinerary-target-control input { width:5.25rem; color:var(--ink); }
 .itinerary-step .itinerary-advanced { margin-top:.6rem; border-bottom:0; }
 .itinerary-suggestions {
   position:relative; margin:.25rem 0 0; padding:0; max-height:min(11.5rem,28dvh);
@@ -612,3 +610,27 @@
 #planner-credits li[hidden] { display:none; }
 /* The heading receives focus only when changing steps, never as an extra tab stop. */
 .itinerary-step h3:focus { outline: none; }
+
+/* Stage two groups scheduling, a single approximate distance, and optional cities. */
+.itinerary-when { display:grid; grid-template-columns:minmax(0,14rem) minmax(0,8rem); gap:.55rem; }
+.itinerary-when label { display:grid; align-content:start; gap:.18rem; }
+.itinerary-when label[hidden] { display:none; }
+.itinerary-simple-grid #itinerary-departure-field { margin:0; }
+.itinerary-when input { max-width:100%; }
+.itinerary-simple-grid small { color:var(--muted); font-weight:500; font-size:.75em; }
+.itinerary-target.itinerary-distance { margin:0; }
+.itinerary-target-heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.25rem .65rem; }
+.itinerary-form .itinerary-target-heading .itinerary-icon-label { display:inline-flex; }
+.itinerary-target-heading output { font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.itinerary-target .itinerary-slider-scale input { border:0; padding:0; cursor:pointer; background:transparent; }
+.itinerary-target-axis { display:flex; justify-content:space-between; color:var(--muted); font-size:.75rem; margin-top:.25rem; }
+.itinerary-visit-cities { grid-column:1/-1; min-inline-size:0; margin:.25rem 0 0; padding:.65rem 0 0; border:0; border-top:1px solid var(--planner-rule); }
+.itinerary-visit-cities legend { padding:0 .5rem 0 0; font-weight:700; }
+.itinerary-visit-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem 1rem; }
+.itinerary-simple-grid .itinerary-visit-row [id$="-field"] { margin:0; }
+.itinerary-finish-options { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem 1rem; }
+.itinerary-optional-stop { min-height:2.75rem; border:0; padding:0 .18rem; background:none; font:inherit; font-weight:650; color:var(--accent); cursor:pointer; }
+.itinerary-optional-stop:hover { text-decoration:underline; }
+.itinerary-loop.planner-check { display:inline-flex; min-height:2.75rem; padding-inline:.18rem; gap:.4rem; }
+.itinerary-loop input[type=checkbox] { inline-size:1rem; block-size:1rem; min-height:0; }
+@media(max-width:35rem){.itinerary-visit-row { grid-template-columns:minmax(0,1fr); }}

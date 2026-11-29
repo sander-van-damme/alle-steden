@@ -5,6 +5,7 @@ import { brusselsWaterSource } from '../site/assets/brussels-water.js';
 import { forestNoticeSource } from '../site/assets/route-forest-notices.js';
 import { ravelNoticeSource } from '../site/assets/ravel-source.js';
 import { mobilityIcon, mobilityModes } from '../site/assets/planner-mobility.js';
+import { sliderIndexForKm, targetDistanceStepsFor } from '../site/assets/planner-distance-scale.js';
 import { routeServicesSource } from '../site/assets/route-services.js';
 import { sourceSection } from './source-section.mjs';
 import { calendarMain, calendarHead } from './calendar-template.mjs';
@@ -56,14 +57,15 @@ export function calendarPage(catalog) {
   return layout({ title: 'Kalender · Alle Steden', active: 'calendar', script: calendarHead, main: calendarMain(catalog) });
 }
 
-function plannerPlace(id, label, placeholder, options='') {
+function plannerPlace(id, label, placeholder, options='', icon='') {
   return `<div class="itinerary-place" data-planner-place="${id}">
-    <label for="itinerary-${id}">${label}<input id="itinerary-${id}" type="text" placeholder="${placeholder}" autocomplete="off" maxlength="${id==='origin'?150:100}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itinerary-${id}-choices" ${options}></label>
+    <label for="itinerary-${id}">${icon ? `<span class="itinerary-icon-label">${mobilityIcon(icon)}${label}</span>` : label}<input id="itinerary-${id}" type="text" placeholder="${placeholder}" autocomplete="off" maxlength="${id==='origin'?150:100}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itinerary-${id}-choices" ${options}></label>
     <ul role="listbox" aria-label="Suggesties voor ${label.toLowerCase()}" id="itinerary-${id}-choices" class="itinerary-suggestions" hidden></ul>
   </div>`;
 }
 
 export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
+  const targetSteps=targetDistanceStepsFor('cycle');
   const featured = home ? `<section class="planner-featured" aria-labelledby="planner-featured-title">
     <h2 id="planner-featured-title">Een paar steden om te beginnen</h2>
     <ul class="planner-featured-list">${featuredCities.map(city=>`<li><a href="/steden/${encodeURIComponent(city.slug)}/">
@@ -134,32 +136,35 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
             <p class="itinerary-trip-summary" id="itinerary-trip-summary"></p>
             <p class="planner-hint itinerary-coordinate-note" id="itinerary-coordinate-note" hidden>Voor fietsstukken van of naar het station krijgt BRouter je coördinaten. <a href="/privacy/">Privacy</a></p>
             <div class="itinerary-simple-grid">
-              <div>
-                <label for="itinerary-date-choice">Wanneer?
-                  <select id="itinerary-date-choice"><option value="any">Maakt niet uit</option><option value="date">Op een datum</option></select>
+              <div class="itinerary-when">
+                <label for="itinerary-date"><span class="itinerary-icon-label">${mobilityIcon('calendar')}Datum <small>optioneel</small></span>
+                  <input type="date" id="itinerary-date" name="itineraryDate">
                 </label>
-                <label id="itinerary-date-field" for="itinerary-date" hidden>Datum
-                  <input type="date" id="itinerary-date" name="itineraryDate" disabled>
-                </label>
-                <label for="itinerary-departure" id="itinerary-departure-field" hidden>Vertrekuur
+                <label for="itinerary-departure" id="itinerary-departure-field" hidden><span class="itinerary-icon-label">${mobilityIcon('clock')}Vertrekuur</span>
                   <input type="time" id="itinerary-departure" value="09:00" disabled>
                 </label>
               </div>
-              <label for="itinerary-target-km"><span id="itinerary-distance-label">Hoeveel wil je fietsen?</span>
-                <span class="itinerary-target-control"><span>Rond</span><input id="itinerary-target-km" type="number" inputmode="numeric" min="2" max="500" step="1" value="30" required aria-label="Richtafstand in kilometer"><span aria-hidden="true">km</span></span>
-              </label>
-              <div>
-                <label for="itinerary-start-choice">Begin van de route
-                  <select id="itinerary-start-choice"><option value="any">Maakt niet uit</option><option value="specific">In een stad</option></select>
-                </label>
-                <div id="itinerary-start-field" hidden>${plannerPlace('start','Beginstad','Typ een stad','disabled')}</div>
+              <div class="itinerary-target itinerary-distance">
+                <div class="itinerary-target-heading">
+                  <label for="itinerary-target-km" id="itinerary-distance-label" class="itinerary-icon-label">${mobilityIcon('distance')}<span id="itinerary-distance-text">Hoeveel wil je fietsen?</span></label>
+                  <output id="itinerary-km-readout" for="itinerary-target-km" aria-live="off">± 30 km</output>
+                </div>
+                <div class="itinerary-slider-scale">
+                  <input id="itinerary-target-km" type="range" min="0" max="${targetSteps.length-1}" step="1" value="${sliderIndexForKm(30,targetSteps)}" aria-valuetext="30 kilometer">
+                  <div class="itinerary-target-axis" aria-hidden="true"><span>2 km</span><span id="itinerary-target-limit">500 km</span></div>
+                </div>
               </div>
-              <div>
-                <label for="itinerary-finish">Einde van de route
-                  <select id="itinerary-finish"><option value="any">Maakt niet uit</option><option value="loop">Terug naar het begin</option><option value="specific">In een stad</option></select>
-                </label>
-                <div id="itinerary-end-field" hidden>${plannerPlace('end','Eindstad','Typ een stad','disabled')}</div>
-              </div>
+              <fieldset class="itinerary-visit-cities">
+                <legend class="itinerary-icon-label">${mobilityIcon('city')}Bezoeksteden <small>optioneel</small></legend>
+                <div class="itinerary-visit-row">
+                  ${plannerPlace('start','Eerste bezoekstad','Laat de planner kiezen','','pin')}
+                  <div id="itinerary-end-field" hidden>${plannerPlace('end','Eindstad','Typ een stad','disabled','flag')}</div>
+                </div>
+                <div class="itinerary-finish-options">
+                  <button type="button" id="itinerary-toggle-end" class="itinerary-optional-stop" aria-controls="itinerary-end-field" aria-expanded="false"><span aria-hidden="true">+</span> Eindstad toevoegen</button>
+                  <label class="planner-check itinerary-loop"><input id="itinerary-finish" type="checkbox"><span class="itinerary-icon-label">${mobilityIcon('loop')}Lus maken</span></label>
+                </div>
+              </fieldset>
             </div>
           </section>
           <div class="itinerary-actions" id="itinerary-step-actions" hidden>

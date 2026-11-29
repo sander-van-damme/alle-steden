@@ -6,6 +6,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
 const shell = process.env.PLANNER_HEADLESS_MODULE ? (await import(process.env.PLANNER_HEADLESS_MODULE)).default : null;
 const proxy = process.env.PLANNER_CHROMIUM_PROXY;
 const cors = { 'access-control-allow-origin': '*' };
+import { targetDistanceStepsFor, sliderIndexForKm } from '../site/assets/planner-distance-scale.js';
 const today = '2026-11-26';
 export const chosenDate = '2026-11-28';
 export const desktop = { viewport:{width:1440,height:900}, locale:'nl-BE' };
@@ -50,7 +51,11 @@ export async function cityEntry(page,origin,slug='aat') {
   assert.equal((await page.locator(loc.start).inputValue()).toLowerCase(),slug);
 }
 export async function setTarget(page,km) {
-  await page.locator(loc.target).fill(String(km));
+  const mode=await page.locator('[name=itineraryMode]:checked').inputValue();
+  await page.locator(loc.target).evaluate((slider,index)=>{
+    slider.value=String(index);
+    slider.dispatchEvent(new Event('input',{bubbles:true}));
+  },sliderIndexForKm(km,targetDistanceStepsFor(mode)));
 }
 export async function openAdvanced(page) {
   const controls=page.locator(loc.advanced);
@@ -59,14 +64,19 @@ export async function openAdvanced(page) {
   return controls;
 }
 export async function chooseStart(page,name) {
-  await page.locator('#itinerary-start-choice').selectOption('specific');
   await page.locator(loc.start).fill(name);
 }
 export async function chooseDate(page,date){
-  await page.locator('#itinerary-date-choice').selectOption('date');
   await page.locator(loc.date).fill(date);
 }
-export const chooseFinish = (page,kind)=>page.locator(loc.type).selectOption(kind);
+export async function chooseFinish(page,kind){
+  const loop=page.locator(loc.type);
+  if(await loop.isChecked()!==(kind==='loop')) await loop.setChecked(kind==='loop');
+  if(kind!=='loop'){
+    const end=page.locator(loc.end), reveal=page.locator('#itinerary-toggle-end');
+    if(await end.isVisible()!==(kind==='specific')) await activate(page,reveal);
+  }
+}
 export async function chooseEnd(page,name){
   await chooseFinish(page,'specific'); await page.locator(loc.end).fill(name);
 }

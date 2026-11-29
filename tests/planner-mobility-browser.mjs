@@ -19,9 +19,10 @@ await withPlanner(4192,async(browser,origin)=>{
     await page.locator('.itinerary-mode').filter({hasText:'Wandelen'}).locator('span').click();
     assert.ok(await page.getByRole('radio',{name:'Wandelen',exact:true}).isChecked());
     await proceed(page);
-    assert.equal(await page.locator(loc.target).inputValue(),'8');
-    assert.equal(await page.locator(loc.target).getAttribute('max'),'40');
-    assert.equal(await page.locator(loc.date).isVisible(),false);
+    assert.equal(await page.locator(loc.target).getAttribute('aria-valuetext'),'8 kilometer');
+    assert.equal(await page.locator('#itinerary-target-limit').innerText(),'40 km');
+    assert.equal(await page.locator(loc.date).inputValue(),'');
+    assert.equal(await page.locator('#itinerary-departure').isVisible(),false);
     await chooseEnd(page,'tielt');
     await setTarget(page,25); await build(page);
     const trip=selected(page);
@@ -50,8 +51,8 @@ await withPlanner(4192,async(browser,origin)=>{
     await page.locator('.itinerary-mode').filter({hasText:'Fietsen'}).locator('span').click();
     await proceed(page);
     assert.ok(!(await jump.isVisible()));
-    assert.equal(await page.locator(loc.target).inputValue(),'30');
-    assert.equal(await page.locator(loc.target).getAttribute('max'),'500');
+    assert.equal(await page.locator(loc.target).getAttribute('aria-valuetext'),'30 kilometer');
+    assert.equal(await page.locator('#itinerary-target-limit').innerText(),'500 km');
     await build(page);
     await trip.locator('.route-view').waitFor({timeout:45_000});
     assert.equal(await trip.getAttribute('data-mode'),'cycle');

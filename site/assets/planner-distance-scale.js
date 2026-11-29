@@ -15,3 +15,7 @@ export function sliderIndexForKm(km, distances = itineraryDistanceSteps) {
 
 export const walkingDistanceSteps = Object.freeze(steps(0, 40, 1));
 export const distanceStepsFor = mode => mode === 'walk' ? walkingDistanceSteps : itineraryDistanceSteps;
+
+// The single target slider keeps kilometre precision for ordinary day rides.
+const cyclingTargetSteps = Object.freeze([...steps(2,60,1), ...itineraryDistanceSteps.filter(km=>km>60)]);
+export const targetDistanceStepsFor = mode => mode === 'walk' ? walkingDistanceSteps.slice(2) : cyclingTargetSteps;
