@@ -13,6 +13,7 @@ import { fetchLacartEvents, lacartCities } from './lacart-events.js';
 import { fetchComicsEvents } from './stripmuseum-events.js';
 import { fetchZuidLimburgEvents, zuidLimburgCities } from './zuidlimburg-events.js';
 import { loadIdees } from './idees-feed.js';
+import { fetchMadaniEvents, madaniInScope } from './madani-events.js';
 import { fetchFosdemEvents, fosdemInScope } from './fosdem-events.js';
 
 const day = (value) => typeof value === 'string' && (dateOnly(value) ? value :
@@ -41,6 +42,7 @@ export function extraAgendaJobs(cities, { city, region, span, origin, rawFetcher
     if (origin && chosen.some(({slug})=>lacartCities.includes(slug))) work.push(['lacart',() =>
       fetchLacartEvents({...span,...options,origin,cities:chosen})]);
     if (origin && allowed.has('brussel')) work.push(['stripmuseum',() => fetchComicsEvents({...span,...options,origin})]);
+    if (allowed.has('brussel') && madaniInScope(span)) work.push(['madani', () => fetchMadaniEvents({ ...span, ...options })]);
     if (origin && allowed.has('brussel') && fosdemInScope(span)) work.push(['fosdem', () => fetchFosdemEvents({ ...span, ...options, origin })]);
     if (origin && chosen.some(({slug})=>zuidLimburgCities.includes(slug))) work.push(['zuidLimburg',() =>
       fetchZuidLimburgEvents({...span,...options,origin,cities:chosen})]);
