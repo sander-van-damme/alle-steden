@@ -136,7 +136,11 @@ try {
   }
   await mobile.goto(base + city);
   assert.equal(await mobile.getByRole('heading', { level: 1 }).innerText(), 'Gent');
-  assert.ok((await mobile.getByRole('heading', { name: 'Te doen' }).boundingBox()).y < 435);
+  await mobile.evaluate(() => document.fonts.ready);
+  const activitiesTop = (await mobile.getByRole('heading', { name: 'Te doen' }).boundingBox()).y;
+  // The heading stays in the first screen, with room for the filters and first entry.
+  // Allow a few lines of wrapping between platform fonts.
+  assert.ok(activitiesTop < 500, `Te doen is too far down on mobile: ${activitiesTop}px`);
   const mobilePlace = mobile.getByRole('link', { name: 'Gravensteen', exact: true });
   assert.ok((await mobilePlace.boundingBox()).height >= 44);
   assert.ok((await desktop.getByRole('link', { name: 'Gravensteen', exact: true }).boundingBox()).height < 44);
