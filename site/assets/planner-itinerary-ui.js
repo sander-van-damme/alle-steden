@@ -1,5 +1,5 @@
 import { sliderIndexForKm, targetDistanceStepsFor } from './planner-distance-scale.js';
-import { mobilityFor } from './planner-mobility.js';
+import { mobilityFor, mobilityIcon } from './planner-mobility.js';
 import { parseDepartureAddress, validOriginPoint } from './departure-origin.js';
 import { suggestDepartures } from './departure-suggestions.js';
 import { bindPlannerPlace } from './planner-place-input.js';
@@ -62,28 +62,144 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
   }));
   origin.addEventListener('focus',()=>{originNote.hidden=false;});
   const order=find('visit-order');
+  const orderStatus=document.createElement('p');
+  orderStatus.className='visually-hidden';
+  orderStatus.setAttribute('role','status');
+  order.after(orderStatus);
+  let activeDrag;
+  const alphabet='ABCDEFGH';
   function move(index,to){
-    if(to<0||to>=visits.length)return;
-    visits.splice(to,0,visits.splice(index,1)[0]);renderOrder();edited();
-    order.children[to].querySelector('button:not(:disabled)').focus();
+    if(to===index||to<0||to>=visits.length)return;
+    const [place]=visits.splice(index,1);
+    visits.splice(to,0,place);
+    renderOrder();edited();
+    order.children[to].querySelector('.visit-grip').focus({preventScroll:true});
+    orderStatus.textContent=place.name+' staat op positie '+alphabet[to]+'.';
   }
+
   function renderOrder(){
+    activeDrag?.();
     start.placeholder=visits.length?'Zoek een stad':'Laat de planner kiezen';
-    order.replaceChildren(...visits.map((place,i)=>{
+    order.replaceChildren(...visits.map((place,index)=>{
       const row=document.createElement('li');
-      const name=document.createElement('span');name.textContent=place.name;row.append(name);
-      for(const [label,symbol,run,disabled] of [
-        ['Omhoog','↑',()=>move(i,i-1),i===0],['Omlaag','↓',()=>move(i,i+1),i===visits.length-1],
-        ['Verwijder','×',()=>{visits.splice(i,1);renderOrder();edited();start.focus();},false]
-      ]){
-        const button=document.createElement('button');button.type='button';button.disabled=disabled;
-        button.textContent=symbol;button.setAttribute('aria-label',label+' '+place.name);button.onclick=run;row.append(button);
+      const line=document.createElement('div');line.className='visit-row';
+      const name=document.createElement('span');name.className='visit-name';name.textContent=place.name;
+      function iconButton(icon,label,className){
+        const control=document.createElement('button');control.type='button';control.className=className;
+        control.innerHTML=mobilityIcon(icon);control.setAttribute('aria-label',label+' '+place.name);return control;
       }
-      name.className='visit-drag';name.onpointerdown=e=>name.setPointerCapture(e.pointerId);
-      name.onpointerup=e=>{
-        const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#visit-order li');
-        if(target&&target!==row)move(i,Array.from(order.children).indexOf(target));
-      };
+      const grip=iconButton('grip','Verplaats','visit-grip visit-control');
+      grip.disabled=visits.length<2;
+      const positions=document.createElement('div');positions.hidden=true;positions.className='visit-positions';
+      positions.id='visit-positions-'+index;
+      positions.setAttribute('role','group');positions.setAttribute('aria-label','Nieuwe positie voor '+place.name);
+      grip.setAttribute('aria-expanded','false');grip.setAttribute('aria-controls',positions.id);
+      function closePositions(){
+        positions.hidden=true;grip.setAttribute('aria-expanded','false');
+      }
+      function togglePositions(){
+        if(!positions.hidden){closePositions();return;}
+        for(const item of order.querySelectorAll('.visit-positions:not([hidden])')){
+          item.hidden=true;item.parentElement.querySelector('.visit-grip').setAttribute('aria-expanded','false');
+        }
+        positions.hidden=false;grip.setAttribute('aria-expanded','true');
+        positions.querySelector('button')?.focus({preventScroll:true});
+      }
+      for(const [to,other] of visits.entries()){
+        if(to===index)continue;
+        const choice=document.createElement('button');choice.type='button';
+        choice.textContent=alphabet[to]+' · '+(to<index?'Vóór ':'Na ')+other.name;
+        choice.addEventListener('click',()=>move(index,to));
+        positions.append(choice);
+      }
+      positions.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){event.stopPropagation();closePositions();grip.focus();}
+      });
+
+      const buttons=document.createElement('div');buttons.className='visit-step-controls';
+      for(const [icon,label,delta] of [['up','Omhoog',-1],['down','Omlaag',1]]){
+        const button=iconButton(icon,label,'visit-control');button.disabled=!visits[index+delta];
+        button.addEventListener('click',()=>move(index,index+delta));buttons.append(button);
+      }
+      const remove=iconButton('close','Verwijder','visit-remove visit-control');
+      remove.addEventListener('click',()=>{
+        visits.splice(index,1);renderOrder();edited();
+        (order.children[Math.min(index,visits.length-1)]?.querySelector('.visit-remove')??start).focus();
+        orderStatus.textContent=place.name+' verwijderd.';
+      });
+      line.append(name,grip,buttons,remove);row.append(line,positions);
+
+      let pointer, startX, startY, x, y, moving, drop, animation, ignoreClick=false;
+      function clearDrop(){
+        if(drop)delete order.children[drop.target]?.dataset.drop;
+        drop=null;
+      }
+      function update(){
+        clearDrop();
+        const bounds=order.getBoundingClientRect();
+        if(x<bounds.left-24||x>bounds.right+24||y<bounds.top-30||y>bounds.bottom+30)return;
+        const rows=[...order.children];
+        let target=rows.findIndex(node=>{
+          const area=node.getBoundingClientRect();
+          return y<(area.top+area.bottom)/2;
+        });
+        const after=target===-1;
+        if(after)target=rows.length-1;
+        const slot=target+Number(after);
+        const to=slot-Number(index<slot);
+        if(to!==index){drop={target,to};rows[target].dataset.drop=after?'after':'before';}
+      }
+      function tick(){
+        animation=0;
+        if(!moving)return;
+        const viewport=document.documentElement.clientHeight;
+        const bounds=order.getBoundingClientRect();
+        const dy=y<55 && bounds.top<0?-9:y>viewport-55 && bounds.bottom>viewport?9:0;
+        if(dy){window.scrollBy(0,dy);update();}
+        animation=requestAnimationFrame(tick);
+      }
+      function cancel() {
+        if(pointer===undefined)return;
+        const id=pointer;pointer=undefined;
+        if(moving&&grip.hasPointerCapture(id))grip.releasePointerCapture(id);
+        delete row.dataset.dragging;
+        clearDrop();
+        cancelAnimationFrame(animation);
+        animation=0;moving=false;activeDrag=null;
+      }
+      grip.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||event.button!==0||grip.disabled)return;
+        activeDrag?.();activeDrag=cancel;ignoreClick=false;
+        pointer=event.pointerId;startX=event.clientX;startY=event.clientY;
+      });
+      grip.addEventListener('pointermove',event=>{
+        if(event.pointerId!==pointer)return;
+        x=event.clientX;y=event.clientY;
+        if(!moving&&Math.hypot(x-startX,y-startY)<8)return;
+        if(!moving){
+          moving=true;ignoreClick=true;row.dataset.dragging='';
+          grip.setPointerCapture(pointer);
+          closePositions();
+          animation=requestAnimationFrame(tick);
+        }
+        update();
+      });
+      grip.addEventListener('pointerup',event=>{
+        if(event.pointerId!==pointer)return;
+        if(moving){x=event.clientX;y=event.clientY;update();}
+        const to=drop?.to;
+        const tap=!moving&&event.pointerType==='touch'&&grip.contains(document.elementFromPoint(event.clientX,event.clientY));
+        cancel();
+        if(to!==undefined)move(index,to);
+        else if(tap){ignoreClick=true;togglePositions();}
+      });
+      for(const type of ['pointercancel','lostpointercapture'])grip.addEventListener(type,event=>{
+        if(event.pointerId===pointer)cancel();
+      });
+      grip.addEventListener('click',event=>{
+        if(ignoreClick&&(event.detail||event.pointerType)){ignoreClick=false;return;}
+        togglePositions();
+      });
       return row;
     }));
   }

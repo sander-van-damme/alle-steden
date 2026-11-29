@@ -43,3 +43,7 @@ De lijst krijgt toilet-, pomp- en drinkwatergegevens op verschillende momenten. 
 ### Planner: één accent voor de route en de GPX
 
 Een verse De-slop-schermafbeelding van het resultaat van een rit van 29,1 km vanaf Gent (29 november, commit `b27b546`, score C) maakte duidelijk dat de groene GPX-knop visueel losstond van de route. Laat het bestaande routerood terugkomen in de GPX-knop en de A/B-punten. De letters en tekst blijven duidelijk zonder kleur; route, kaarttegels en bronvermelding blijven ongewijzigd. Behoud de warme saliegroene achtergrond: de audit beoordeelde één scherm, terwijl die kleur een bewuste keuze is.
+
+### Planner: bezoeksteden verplaatsen
+
+[Komoot](https://support.komoot.com/hc/en-us/articles/10206792140826-Plan-routes-in-the-app) maakt de sleepgreep onderdeel van iedere routepositie. Hier blijft A/B de volgorde aangeven, met één greep en één verwijdericoon per rij. Touch verbergt de pijltjes; een tik op de greep laat de nieuwe positie rechtstreeks kiezen. Dat is ook de [niet-slepende bediening](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) voor toetsenbord en touch. Slepen gebeurt alleen via de greep zodat de rest van de lijst kan scrollen. De plaats verandert pas bij loslaten, niet bij een geannuleerd gebaar.
