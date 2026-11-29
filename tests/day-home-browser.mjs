@@ -28,8 +28,26 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.deepEqual(headingTypeface,{selected:true,loaded:true,bodyUnchanged:true});
     assert.equal(await page.getByRole('link',{name:'Bekijk alle steden'}).getAttribute('href'),'/steden/');
     const featured=page.getByRole('region',{name:'Een paar steden om te beginnen'});
-    assert.equal(await featured.evaluate(section=>getComputedStyle(section).backgroundColor),'rgb(226, 234, 219)');
-    assert.equal(await featured.locator('.featured-city-map').first().evaluate(map=>getComputedStyle(map).backgroundColor),'rgb(246, 248, 241)');
+    const palette=await featured.evaluate(section=>{
+      const root=document.documentElement;
+      const probe=document.createElement('span');
+      probe.hidden=true;root.append(probe);
+      const resolve=token=>{
+        probe.style.backgroundColor='var('+token+')';
+        return getComputedStyle(probe).backgroundColor;
+      };
+      const value={
+        paper:resolve('--paper'), surface:resolve('--brand-surface'),
+        document:getComputedStyle(root).backgroundColor,
+        featured:getComputedStyle(section).backgroundColor,
+        map:getComputedStyle(section.querySelector('.featured-city-map')).backgroundColor,
+      };
+      probe.remove();return value;
+    });
+    assert.notEqual(palette.paper,palette.surface);
+    assert.equal(palette.document,palette.paper);
+    assert.equal(palette.featured,palette.surface);
+    assert.equal(palette.map,palette.paper);
     const portraits=await featured.locator('.planner-featured-list li a').evaluateAll(links=>links.map(a=>{
       const map=a.querySelector('svg.featured-city-map'), dot=map.querySelector('circle');
       return {href:a.getAttribute('href'), name:a.querySelector('strong').textContent,
@@ -46,7 +64,6 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.ok(portraits.every(x=>x.height>=44&&x.hidden==='true'&&/^M[0-9]/.test(x.outline)&&
       x.centre[0]>0&&x.centre[0]<216&&x.centre[1]>0&&x.centre[1]<90));
     assert.ok(await page.getByRole('region',{name:'Bronnen'}).getByRole('link',{name:/NGI/}).isVisible());
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(240, 243, 233)');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),device.viewport.width);
     const searches=[];
     const originField=page.getByRole('combobox',{name:'Waar begin je te fietsen of wandelen?'});
