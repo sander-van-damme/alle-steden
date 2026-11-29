@@ -163,7 +163,7 @@ function renderStopRows(view) {
   }
   view.stopList.replaceChildren(list); renderStopBudget(view); syncMarkers(view); syncJourney(view);
 }
-function choices(view) {
+function choices(view,{stopsChanged=false}={}) {
   if(view.controller.signal.aborted || selected!==view)return;
   const request=view.model.request;
   view.candidates=makeStopCandidates(view.trip,cities,view.passage,view.nearby,
@@ -175,11 +175,17 @@ function choices(view) {
     if(!Array.isArray(city.firstLocation)||view.stops.has('pause:'+city.slug))continue;
     option('pause:'+city.slug,city.name);
   }
-  view.stopChoice.replaceChildren(...options);
-  if(options.some(opt=>opt.value===previous))view.stopChoice.value=previous;
+  const current=[...view.stopChoice.options];
+  if(current.length!==options.length||current.some((item,index)=>
+    item.value!==options[index].value||item.textContent!==options[index].textContent)){
+    view.stopChoice.replaceChildren(...options);
+    if(options.some(opt=>opt.value===previous))view.stopChoice.value=previous;
+  }
   view.add.disabled=!options.length;
   view.stopChoice.disabled=!options.length;
-  renderStopRows(view);
+  // Late place data should refresh the map, not replace focused stop controls.
+  if(stopsChanged)renderStopRows(view);
+  else syncMarkers(view);
 }
 function makeStopEditor(view) {
   const box=el('details',null,'itinerary-band itinerary-details itinerary-stop-editor');
@@ -204,9 +210,9 @@ function makeStopEditor(view) {
           ? {lon:city.firstLocation[0],lat:city.firstLocation[1],kmAlongRoute:city.firstKm,distanceToRouteKm:0} : pointAtKm(view.trip);
         if(point)view.stops.set(key,{...point,key,kind:'pause',name:city?'Korte pauze bij '+city.name:'Korte pauze',minutes:15});
       }
-      choices(view); (select.disabled?summary:select).focus();
+      choices(view,{stopsChanged:true}); (select.disabled?summary:select).focus();
     }else if(button?.dataset.itineraryRemoveStop){
-      view.stops.delete(button.dataset.itineraryRemoveStop); choices(view); (select.disabled?summary:select).focus();
+      view.stops.delete(button.dataset.itineraryRemoveStop); choices(view,{stopsChanged:true}); (select.disabled?summary:select).focus();
     }
   });
   box.addEventListener('change',event=>{
@@ -398,7 +404,7 @@ function renderSelected(model,index) {
   article.append(routeLayout);
   article.append(view.passedSlot,view.serviceSlot,makeStopEditor(view),view.extrasStatus);
   model.routeSlot.replaceChildren(article);
-  view.notices?.startRouteNotices?.(); choices(view);
+  view.notices?.startRouteNotices?.(); choices(view,{stopsChanged:true});
   // Only the chosen result runs these checks; alternatives stay passive.
   void loadPassages(view); void loadPoi(view);
 }

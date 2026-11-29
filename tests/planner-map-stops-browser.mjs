@@ -22,6 +22,35 @@ async function waypointsByName(page, gpx, expectedName) {
 
 await withPlanner(process.env.PLANNER_MAP_STOPS_PORT ?? 4489, async (browser, origin) => {
   for (const layout of [desktop, phone]) {
+    const page = await browser.newPage(layout);
+    let release;
+    const late = new Promise(resolve => { release = resolve; });
+    try {
+      await wirePage(page, {
+        travel: ({ via }) => ({ length: 34_500, points: [via[0], points.geraardsbergen, via.at(-1)] }),
+        poiPoint: park, pois: () => late, services: () => ({ empty: true }),
+      });
+      await cityEntry(page, origin);
+      await chooseEnd(page,'ninove'); await setTarget(page,35); await build(page);
+      const trip = selected(page);
+      await trip.waitFor({ timeout: 45_000 });
+      const editor = trip.locator('[data-itinerary-stop-editor]');
+      await activate(page, editor.locator('summary'));
+      await activate(page, editor.getByRole('button',{name:'Voeg pauze toe'}));
+      const minutes = editor.getByRole('combobox',{name:'Geschatte duur Korte pauze',exact:true});
+      await minutes.focus();
+      release();
+      await trip.locator(optionalPin).waitFor({ timeout: 25_000 });
+      assert.ok(await minutes.evaluate(node => document.activeElement === node),
+        'a delayed map suggestion does not steal focus from the stop time control');
+      assert.equal(await minutes.inputValue(),'15');
+    } finally {
+      release();
+      await page.close();
+    }
+  }
+
+  for (const layout of [desktop, phone]) {
     const mobile = layout === phone;
     const page = await browser.newPage(layout);
     const calls = await wirePage(page, {

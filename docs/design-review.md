@@ -31,3 +31,7 @@ De bruikbare aanwijzing uit de homepage-audit (C, `YzB4vj2rTW`) was om het doorb
 ### Planner: een stad herstellen
 
 De fout bij een ongeldige of dubbele stad stond eerder onder de formulierknoppen of het verfijningsblok, ver van de focus. Toon één korte herstelactie direct onder het betreffende veld. Koppel de boodschap aan het veld, zet de focus daar en verwijder de melding zodra iemand de invoer verbetert. Bij een dubbele tussenstad wijst de melding het werkelijke invoerveld aan. Geen extra tekst bij geldige invoer.
+
+### Planner: bediening tijdens het laden van stops
+
+Kaartsuggesties en stadsgemeenten verschijnen soms pas nadat iemand een pauze heeft toegevoegd. Werk dan de suggesties en kaartmarkeringen bij zonder de al gekozen stops en hun bediening opnieuw op te bouwen. Een vertraagde suggestie verplaatst geen toetsenbordfocus of gekozen duur.
