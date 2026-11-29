@@ -23,9 +23,8 @@ await withPlanner(process.env.PLANNER_OPTIONS_PORT??4487,async(browser,origin)=>
   await park.waitFor({timeout:25_000});
   assert.equal(await trip.locator('[data-route-stop-key][aria-label*="Testmuseum langs de route"]').count(),0);
   assert.doesNotMatch((await pick.locator('option').allTextContents()).join(' '),/Testpark|Testmuseum/i);
-  const services=trip.locator(loc.service); await services.waitFor({timeout:25_000});
-  await services.locator('summary').click();
-  await services.getByRole('link',{name:'Openbaar toilet',exact:true}).waitFor();
+  await trip.locator('.route-pin-service-toilet').first().waitFor();
+  assert.equal(await trip.getByRole('link',{name:'Openbaar toilet',exact:true}).count(),0);
   assert.ok(calls.services.length>=1&&calls.services.length<=2);
   assert.ok(calls.pois.length>=1&&calls.pois.length<=2,'only the chosen route requests nearby POIs, including after refinement');
   assert.equal(await trip.getByRole('button',{name:/Zoek toiletten|Zoek bezienswaardigheden|Controleer.*jacht|Controleer.*RAVeL/i}).count(),0);

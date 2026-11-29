@@ -41,9 +41,12 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
       const through=trip.locator(loc.cities); await through.waitFor({timeout:15_000});
       assert.equal(boundaryRequests.length,2,'Fixed same-origin asset is retried once, only after submitting the route');
       assert.ok(boundaryRequests.every(url=>url.search===''));
-      const labels=await through.innerText();
+      assert.doesNotMatch(await through.innerText(),/\bAat\b|\bAalst\b/u);
+      const labels=await trip.locator('[data-itinerary-rail]').innerText();
       for(const name of names)assert.match(labels,new RegExp('\\b'+name+'\\b'));
-      assert.deepEqual(names.toSorted((a,b)=>labels.indexOf(a)-labels.indexOf(b)),names);
+      const throughLabels=await through.innerText();
+      const passNames=names.slice(1,-1);
+      assert.deepEqual(passNames.toSorted((a,b)=>throughLabels.indexOf(a)-throughLabels.indexOf(b)),passNames);
       assert.doesNotMatch(labels,/Gent|Oudenaarde|Ronse/);
       assert.equal(await trip.locator(loc.stops+' [data-itinerary-role=activity]').count(),0);
     }
@@ -65,13 +68,14 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
       pois:()=>({empty:true}),services:()=>({empty:true})});
     await gotoPlanner(page,origin,'/planner/?city=aat');
 
-    await chooseEnd(page,'lessen');
+    await page.locator('#itinerary-origin').fill('Aat'); await chooseEnd(page,'lessen');
     await setTarget(page,16);
     await build(page);
     const trip=selected(page); await trip.waitFor({timeout:35000});
     assert.equal(await parsedKm(page),15.2);
-    assert.match(await trip.locator('[data-itinerary-landmarks]').innerText(),/Onderweg: Testbelfort/);
+    assert.equal(await trip.locator('[data-itinerary-landmarks]').count(),0);
     assert.equal(await trip.locator('.route-pin-landmark').count(),1);
+    await trip.getByText('Langs '+exterior.name,{exact:true}).waitFor();
     assert.ok(calls.routes.some(({via})=>via.some(p=>near(p,landmark,.0001))));
     const track=await downloadGpx(page);
     assert.ok(track.points.some(p=>near(p,landmark,.0001)));
@@ -87,7 +91,7 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     const page=await browser.newPage(phone);
     const calls=await wirePage(page,{travel:()=>({length:32_400}),pois:()=>({empty:true}),services:()=>({empty:true})});
     await gotoPlanner(page,origin,'/planner/?city=aat');
-    await chooseFinish(page,'loop');
+    await page.locator('#itinerary-origin').fill('Aat'); await chooseFinish(page,'loop');
     await setTarget(page,32);
     await build(page);
     await selected(page).waitFor({timeout:35_000});

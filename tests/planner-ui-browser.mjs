@@ -13,11 +13,11 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
       return {length:Math.round(1240*pts.slice(1).reduce((sum,point,i)=>sum+approxKm(point,pts[i]),0))};
     }});
     await gotoPlanner(page,origin,'/');
-    assert.ok(await page.getByRole('heading',{name:/1\/2 Vertrek/}).isVisible());
-    assert.ok(!await page.locator(loc.target).isVisible());
+    assert.ok(await page.getByRole('heading',{name:'Vertrekpunt'}).isVisible());
+    assert.ok(await page.locator(loc.target).isVisible());
     assert.ok(!await page.locator(loc.advanced).isVisible());
     assert.equal(await page.locator('datalist').count(),0);
-    const address=page.getByRole('combobox',{name:'Vanwaar vertrek je?'});
+    const address=page.getByRole('combobox',{name:'Waar begin je te fietsen of wandelen?'});
     await address.fill('Gen');
     const city=page.getByRole('option',{name:'Gent Stad'});
     await city.waitFor();
@@ -31,8 +31,7 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     }
     assert.equal(await address.inputValue(),'Gent');
     await proceed(page);
-    assert.ok(!await address.isVisible());
-    assert.match(await page.locator('#itinerary-trip-summary').innerText(),/Gent · Fietsen/);
+    assert.ok(await address.isVisible());
     assert.ok(await page.locator(loc.start).isVisible());
     assert.ok(!await page.locator(loc.end).isVisible());
     assert.ok(await page.locator(loc.date).isVisible());
@@ -43,7 +42,7 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     await chooseStart(page,'Onbekende stad'); await build(page);
     assert.equal(await firstCity.getAttribute('aria-invalid'),'true');
     assert.equal(await firstCity.getAttribute('aria-describedby'),'itinerary-start-error');
-    assert.equal(await firstError.innerText(),'Kies een bezoekstad uit de suggesties.');
+    assert.equal(await firstError.innerText(),'Kies een nieuwe stad uit de suggesties.');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'itinerary-start');
     const firstBox=await firstCity.boundingBox(), message=await firstError.boundingBox();
     assert.ok(message.y>=firstBox.y+firstBox.height && message.y-firstBox.y-firstBox.height<12);
@@ -53,11 +52,7 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     await chooseDate(page,'2026-11-28');
     await chooseFinish(page,'loop');
     assert.ok(!await page.locator(loc.end).isVisible());
-    await chooseEnd(page,'Gent'); await build(page);
-    assert.equal(await page.locator(loc.end).getAttribute('aria-invalid'),'true');
-    assert.match(await page.locator('#itinerary-end-error').innerText(),/andere eindstad/);
     await chooseEnd(page,'Deinze');
-    assert.equal(await page.locator(loc.end).getAttribute('aria-invalid'),null);
     await page.locator(loc.target).press('ArrowRight');
     assert.equal(await page.locator(loc.target).getAttribute('aria-valuetext'),'31 kilometer');
     await page.locator(loc.target).press('End');
@@ -77,13 +72,6 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     await setTarget(page,30); await build(page);
     await selected(page).waitFor({timeout:35000});
     await openAdvanced(page);
-    const via=page.locator('#itinerary-via-next');
-    await via.fill('Gent'); await refine(page);
-    assert.equal(await via.getAttribute('aria-invalid'),'true');
-    assert.match(await page.locator('#itinerary-via-next-error').innerText(),/staat al op je route/);
-    assert.equal(await page.evaluate(()=>document.activeElement.id),'itinerary-via-next');
-    await via.fill('');
-    assert.equal(await via.getAttribute('aria-invalid'),null);
     await page.getByRole('checkbox',{name:'Musea',exact:true}).uncheck();
     const routeCount=calls.routes.length;
     const initial=await downloadGpx(page); await refine(page);
@@ -92,12 +80,13 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     await back(page);
     assert.equal(await address.inputValue(),'Gent');
     await proceed(page);
-    assert.equal(await page.locator(loc.start).inputValue(),'Gent');
-    assert.equal(await page.locator(loc.end).inputValue(),'Deinze');
+    assert.equal(await page.locator('#visit-order li span').last().textContent(),'Deinze');
+
     assert.equal(await page.locator(loc.date).inputValue(),'2026-11-28');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),device.viewport.width);
     if(device===desktop){
       long=true;
+      await page.getByRole('button',{name:'Verwijder Deinze'}).click();
       await chooseFinish(page,'loop'); await setTarget(page,480);
       await build(page); await selected(page).waitFor({timeout:35000});
       assert.ok(await parsedKm(page)>=360&&await parsedKm(page)<=500);
@@ -108,5 +97,5 @@ await withPlanner(process.env.PLANNER_UI_PORT??4486,async(browser,origin)=>{
     assert.deepEqual(calls.errors,[]);
     await page.close();
   }
-  console.log('Two steps, inline city autocomplete, one target distance, post-result refinements, desktop and touch.');
+  console.log('One page, inline city autocomplete, one target distance, post-result refinements, desktop and touch.');
 });

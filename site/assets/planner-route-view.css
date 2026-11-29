@@ -188,3 +188,16 @@
 .route-stop-popup-source { display: inline-grid; }
 .route-stop-popup :is(button,a):focus-visible { outline: 2px solid var(--route-brick); outline-offset: 2px; }
 @media (max-width: 32rem) { .route-stop-popup { inset-inline: .5rem; width: auto; } }
+
+.route-insights{grid-template-columns:minmax(0,1fr)}
+.route-elevation-chart{height:3.8rem}
+.route-surface-paved{--route-surface-color:#536063}
+.route-surface-unpaved{--route-surface-color:#82714a}
+.route-pin[class*="route-pin-service"] circle{fill:#596562}
+.route-inspect-control{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;touch-action:pan-y;cursor:crosshair}
+.route-surface-bar:focus-within{outline:3px solid #912c20}
+.route-altitude{position:relative}
+[data-inspecting] .route-surface-bar::after,[data-inspecting] .route-altitude::after{content:'';position:absolute;pointer-events:none;left:clamp(0px,var(--inspection),calc(100% - 2px));width:2px;background:#9c3322;top:0;bottom:0}
+[data-inspecting] .route-altitude::after{top:2rem;bottom:1.5rem}
+
+.route-map-live.route-map-place-name{position:static;width:auto;height:auto;clip-path:none;white-space:normal;display:block;padding:.35rem .5rem}

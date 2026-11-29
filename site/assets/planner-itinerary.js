@@ -9,6 +9,7 @@ export const distanceRouteLimits = Object.freeze({ min: 0, max: maximumItinerary
 const longTargetKm = 150;
 const longLegChordKm = 80;
 const maxLongLegs = 10;
+export const maxVisitCities = 8;
 const maxLongRequests = 16;
 const earthKm = 6371;
 const rad = (degrees) => degrees * Math.PI / 180;
@@ -45,8 +46,8 @@ function routeKey(route) {
   return forward < backward ? forward : backward;
 }
 
-function plausible(points) {
-  return points.length >= 2 && points.length <= 6 && points.every(validPoint) &&
+function plausible(points, maximum = 6) {
+  return points.length >= 2 && points.length <= maximum && points.every(validPoint) &&
     points.slice(1).every((p, i) => approxKm(points[i], p) >= 0.08);
 }
 
@@ -252,9 +253,9 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
   const mode = options.mode ?? 'cycle';
   if(!Object.hasOwn(mobilityModes,mode)) throw new RangeError('Kies fietsen, wielrennen of wandelen.');
   const mobility=mobilityFor(mode);
-  const routeWithMode = (points, params) => fetchRoute(points,{...params,mode});
+  const routeWithMode = (points, params) => fetchRoute(points,{...params,mode,...(start?.privatePoint&&{privatePoints:true})});
   const viaValues=options.via ?? [];
-  if(!Array.isArray(viaValues)||viaValues.length>2) throw new RangeError('Kies maximaal twee tussensteden.');
+  if(!Array.isArray(viaValues) || viaValues.length+Number(Boolean(finish))>maxVisitCities) throw new RangeError('Kies maximaal '+maxVisitCities+' bezoeksteden.');
   const via=viaValues.map(item=>cityFor(cities,item));
   if(via.some(city=>!city)) throw new RangeError('Kies geldige tussensteden.');
   if (!start) throw new RangeError('Kies een vertrekstad.');
@@ -300,16 +301,16 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
     const base = finish ? destinationCandidate(start, finish, shape, heading, aim, n) :
       long && shape === 'oneway' ? longOneWayCandidate(start,cities,freeHeading,aim,n)
         : freeCandidate(start,cities,shape,freeHeading,aim,n % 3 !== 2);
-    const points = via.length && n===0 && (finish||shape==='loop'&&via.length===2)
+    const points = via.length && n===0 && (finish||shape==='loop')
       ? [start,...via,finish??start,...(finish&&shape!=='oneway'?[start]:[])]
       : via.length ? [start,...via,...base.slice(1).filter(point=>!via.some(city=>approxKm(city,point)<.08))] : base;
     const fingerprint = candidateKey(points);
-    if (!plausible(points) || candidates.has(fingerprint)) continue;
+    if (!plausible(points,maxLongLegs+1) || candidates.has(fingerprint)) continue;
     candidates.add(fingerprint);
     checkedRoutes++;
     let route;
     try {
-      route = long ? await routeSections(points,cities,fetchSection,routingSignal) : await routeWithMode(points, { signal: routingSignal });
+      route = long || points.length>6 ? await routeSections(points,cities,fetchSection,routingSignal) : await routeWithMode(points, { signal: routingSignal });
     } catch {
       signal?.throwIfAborted();
       failedRoutes++;
@@ -336,7 +337,7 @@ export async function generateDistanceRoutes(cities, options = {}, { fetchRoute 
         const score = 100 - 45 * Math.abs(route.km - target) / max + (mode==='cycle' ? scenicEvidence(route).score : 0);
         const trip = asTrip(route, start, finish, via, date, shape, score, n, actualLoop, options.departure, mode);
         const nearby = exteriorAlong(route, cities);
-        const proposal = long ? undefined : landmarkWaypoints(route,points,nearby);
+        const proposal = long || points.length>6 ? undefined : landmarkWaypoints(route,points,nearby);
         anchors.set(trip.id, {points, nearby, proposal});
         if (proposal) reserveRefinement = true;
         trips.push(trip);

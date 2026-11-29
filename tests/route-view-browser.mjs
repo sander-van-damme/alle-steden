@@ -226,14 +226,10 @@ async function verifyDistanceMarkers(context,label) {
     await page.goto(origin);
     await page.waitForFunction(()=>!!window.loadedRoute);
     await openDetails(page,label);
-    const points=page.getByText('Kaartpunten',{exact:true});
-    assert.equal(await points.evaluate(summary=>summary.parentElement.open),false);
-    assert.ok(await page.locator('.route-map').evaluate(node=>node.nextElementSibling?.classList.contains('route-insights')));
-    if(label==='mobile') await points.tap();
-    else await points.press('Enter');
+    assert.equal(await page.getByText('Kaartpunten',{exact:true}).count(),0);
     await page.getByRole('button',{name:'A Vertrek · Gent'}).waitFor();
     await page.getByRole('button',{name:'B Aankomst · Eeklo'}).waitFor();
-    await page.getByRole('button',{name:'R1 Koffiepauze'}).waitFor();
+    await page.getByRole('button',{name:'Pauze Koffiepauze'}).waitFor();
     assert.equal(await page.getByText(/Geen centrumspeld|Louter doorkruist/u).count(),0);
     const download=page.waitForEvent('download');
     await page.getByRole('link',{name:'Download GPX'}).click();
@@ -289,11 +285,8 @@ async function verifyCrowdedStopHit(context) {
     await tapCenter(west);
     assert.equal(await popup.getByRole('heading').innerText(),'Westelijke stop','Planning nearby stop must not steal this center tap');
     await close();
-    const points=page.locator('.route-map-marker-details');
-    await points.locator('summary').tap();
-    await points.getByRole('button',{name:'Geplande stop · Oostelijke stop'}).tap();
-    assert.equal(await popup.getByRole('heading').innerText(),'Oostelijke stop','Kaartpunten remains an independent fallback');
-    console.log('390px: actual center taps, '+gap.toFixed(1)+' CSS px apart, before/after planning and Kaartpunten fallback');
+    await east.press('Enter');
+    assert.equal(await popup.getByRole('heading').innerText(),'Oostelijke stop');
   } finally { await page.close(); }
 }
 
@@ -334,7 +327,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     const separation = await map.evaluate(el=>{
       const pos=pin=>[...pin.getAttribute('transform').matchAll(/-?\d+(?:\.\d+)?/g)].map(x=>Number(x[0]));
       const start=pos(el.querySelector('[data-route-marker="S"]'));
-      const star=el.querySelector('[data-route-marker="★"]'), shifted=pos(star);
+      const star=el.querySelector('[data-route-marker="Gebouw"]'), shifted=pos(star);
       const guide=star.querySelector('.route-pin-leader');
       return {gap:Math.hypot(start[0]-shifted[0],start[1]-shifted[1]), visible:!guide.hasAttribute('hidden'),
         error:Math.hypot(start[0]-shifted[0]-Number(guide.getAttribute('x2')),start[1]-shifted[1]-Number(guide.getAttribute('y2')))};
@@ -344,16 +337,13 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     assert.match(await page.locator('.route-map-credit').getAttribute('href'), /openstreetmap.org\/copyright/);
     assert.equal(await map.locator('path.route-map-line-0').count(), 1);
     assert.equal(await map.locator('path.route-map-line-1').count(), 1);
-    const key = page.locator('.route-map-key');
-    assert.deepEqual(await key.locator(':scope > span').allTextContents(), ['Heen','Terug']);
+    assert.equal(await page.locator('.route-map-key').count(),0);
     const styles = await map.evaluate(el => {
       const halo = el.querySelector('.route-map-halo');
       const outbound = el.querySelector('.route-map-line-0');
       const inbound = el.querySelector('.route-map-line-1');
       const returnEdge = el.querySelector('.route-map-return-edge');
       const edgeStyle = getComputedStyle(returnEdge);
-      const key = el.closest('figure').querySelector('.route-map-key');
-      const [solid,dashed] = [...key.querySelectorAll('.route-map-key-line')].map(el=>getComputedStyle(el));
       return {edge:getComputedStyle(halo).strokeWidth, dash:getComputedStyle(inbound).strokeDasharray,
         edgeBelowBoth:halo.compareDocumentPosition(outbound) === Node.DOCUMENT_POSITION_FOLLOWING
           && halo.compareDocumentPosition(inbound) === Node.DOCUMENT_POSITION_FOLLOWING,
@@ -361,12 +351,9 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
           && returnEdge.compareDocumentPosition(inbound) === Node.DOCUMENT_POSITION_FOLLOWING
           && edgeStyle.strokeDasharray === getComputedStyle(inbound).strokeDasharray
           && edgeStyle.stroke === 'rgb(255, 255, 255)' && edgeStyle.strokeWidth === '6.5px',
-        keysMatch:solid.borderTopColor === getComputedStyle(outbound).stroke
-          && dashed.borderTopColor === getComputedStyle(inbound).stroke,
-        patterns:[solid.borderTopStyle,dashed.borderTopStyle]};
+      };
     });
-    assert.deepEqual(styles,{edge:'10px',dash:'8px, 11px',edgeBelowBoth:true,returnClear:true,
-      keysMatch:true,patterns:['solid','dashed']});
+    assert.deepEqual(styles,{edge:'10px',dash:'8px, 11px',edgeBelowBoth:true,returnClear:true});
     if (!live) {
       const reversePath = await map.locator('path.route-map-line-1').getAttribute('d');
       const outwardPath = await map.locator('path.route-map-line-0').getAttribute('d');
@@ -374,7 +361,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
         'The two line patterns are tested on precisely overlapping geometry');
     }
 
-    assert.equal(await page.getByRole('button',{name:'B1 Echte stop',exact:true}).count(), 1);
+    assert.equal(await page.getByRole('button',{name:'Stop Echte stop',exact:true}).count(), 1);
     await page.waitForFunction(() => document.querySelectorAll('.route-map-tile').length > 0);
     if (live) await page.waitForFunction(() => Array.from(document.querySelectorAll('.route-map-tile')).some((img) => img.naturalWidth > 0));
     else {
@@ -409,21 +396,21 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     }
     await page.waitForFunction((zoomed) => document.querySelector('.route-map-overlay > g').getAttribute('transform') !== zoomed, zoomed);
     const panned = await layer.getAttribute('transform');
-    await page.getByRole('button',{name:'P1 Eventuele stop'}).click();
+    await page.getByRole('button',{name:'Stop Eventuele stop'}).click();
     await page.waitForFunction((panned)=>{
       const map=document.querySelector('.route-map-viewport');
-      const [x,y]=[...(map.querySelector('[data-route-marker="P1"]')?.getAttribute('transform')??'')
+      const [x,y]=[...(map.querySelector('.route-pin-poi')?.getAttribute('transform')??'')
         .matchAll(/-?\d+(?:\.\d+)?/g)].map(match=>Number(match[0]));
       return map.querySelector('.route-map-overlay > g').getAttribute('transform')!==panned
         && Math.abs(x-map.clientWidth/2)<1 && Math.abs(y-map.clientHeight/2)<1;
     },panned);
-    assert.equal(await page.getByRole('button',{name:'P1 Eventuele stop'}).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.getByRole('button',{name:'Stop Eventuele stop'}).getAttribute('aria-pressed'),'true');
     const transformed = await layer.getAttribute('transform');
     await page.evaluate(() => window.refreshMarkers());
-    await page.getByRole('button',{name:'T1 Markttoilet'}).waitFor();
-    await page.locator('[data-route-marker="T1"][transform]').waitFor();
+    await page.getByRole('button',{name:'WC Markttoilet'}).waitFor();
+    await page.locator('[data-route-marker="WC"][transform]').waitFor();
     assert.equal(await layer.getAttribute('transform'),transformed,'Optional markers do not reset the route view');
-    assert.equal(await page.getByRole('button',{name:'P1 Eventuele stop'}).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.getByRole('button',{name:'Stop Eventuele stop'}).getAttribute('aria-pressed'),'true');
     await page.getByRole('button',{name:'Toon de hele route'}).click();
     const getDownload = page.waitForEvent('download');
     await page.getByRole('link',{name:'Download GPX'}).click();
@@ -442,9 +429,9 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     if (output) await page.screenshot({path:output + '/route-view-' + label + '.png',fullPage:true});
     await page.evaluate(() => window.updateRoute());
     assert.equal(await page.locator('.route-map-line-1').count(),0);
-    assert.deepEqual(await page.locator('.route-map-key > span').allTextContents(), ['Fietsroute']);
-    assert.equal(await page.getByText('B1 Nieuwe stop').count(),1);
-    assert.equal(await page.getByText('P1 Eventuele stop').count(),0);
+    assert.deepEqual(await page.locator('.route-map-key > span').allTextContents(), []);
+    assert.equal(await page.getByRole('button',{name:'Stop Nieuwe stop'}).count(),1);
+    assert.equal(await page.getByText('Stop Eventuele stop').count(),0);
     assert.deepEqual(errors, []);
     if (live) {
       assert.ok(loadedTiles > 0, 'actual OpenStreetMap tiles loaded under correct Referer');

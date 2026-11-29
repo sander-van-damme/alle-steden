@@ -28,20 +28,18 @@ await withPlanner(4192,async(browser,origin)=>{
     const trip=selected(page);
     await trip.locator('.route-view').waitFor({timeout:45_000});
     assert.equal(await trip.getAttribute('data-mode'),'walk');
-    const jump=page.getByRole('link',{name:'Bekijk je route'});
-    assert.ok((await jump.boundingBox()).height>=44);
-    if(device===phone)await jump.tap(); else await jump.press('Enter');
     const result=page.getByRole('region',{name:'Je route',exact:true});
-    assert.ok(await result.evaluate(el=>el===document.activeElement));
+    assert.ok(await page.locator("#edit-trip").evaluate(el=>el===document.activeElement));
     assert.equal(await trip.getAttribute('data-selected-date'),null);
     assert.match(await trip.locator('.itinerary-route-metrics').innerText(),/Wandelen.*wandelen/);
-    assert.equal(await trip.locator('[data-itinerary-rail]').count(),0);
+    await trip.getByText('Wandeling',{exact:true}).waitFor();
     assert.deepEqual(railApi,[]);
     assert.ok(calls.routes.every(({url})=>url.searchParams.get('profile')==='hiking-beta'));
     const walkGpx=await downloadGpx(page);
     assert.match(walkGpx.xml,/<type>walking<\/type>/);
-    await openAdvanced(page);
-    await page.locator('#itinerary-via-first').fill('Deinze'); await refine(page);
+    await back(page);
+    await chooseEnd(page,'Deinze');await page.getByRole('button',{name:'Omhoog Deinze'}).click();
+    await build(page);
     await trip.locator('.route-view').waitFor({timeout:45_000});
     const walkVia=calls.routes.find(({via})=>via.length===3)?.via;
     assert.ok(walkVia);
@@ -50,7 +48,7 @@ await withPlanner(4192,async(browser,origin)=>{
     await back(page);
     await page.locator('.itinerary-mode').filter({hasText:'Fietsen'}).locator('span').click();
     await proceed(page);
-    assert.ok(!(await jump.isVisible()));
+
     assert.equal(await page.locator(loc.target).getAttribute('aria-valuetext'),'30 kilometer');
     assert.equal(await page.locator('#itinerary-target-limit').innerText(),'500 km');
     await build(page);

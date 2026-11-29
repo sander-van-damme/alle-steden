@@ -76,9 +76,10 @@ try {
       await page.waitForURL((url) => url.pathname === prefix + '/planner/');
       assert.equal(new URL(page.url()).pathname, prefix + '/planner/');
       await page.locator(loc.build + ':enabled').waitFor();
-      assert.equal(await page.locator(loc.start).inputValue(), 'Aat');
+      assert.equal(await page.locator('#visit-order li span').first().textContent(),'Aat');
+      await page.locator('#itinerary-origin').fill('Aat');
 
-      await chooseEnd(page,'lessen'); await setTarget(page,24);
+      await page.locator('#itinerary-start').fill('Lessen'); await page.keyboard.press('Escape'); await page.locator('#visit-add').click(); await setTarget(page,24);
       await chooseDate(page,'2026-11-29');
       await build(page);
       const trip = selected(page);
@@ -86,6 +87,7 @@ try {
       const gpx = await downloadGpx(page);
       assert.ok(gpx.points.length >= 3);
       await trip.getByText('RAVeL · Controle onvolledig', { exact: true }).waitFor();
+      await trip.locator('[data-itinerary-rail] a[href*="/steden/"]').first().waitFor();
       const cityLinks = await trip.locator('a[href*="/steden/"]').evaluateAll((links) => links.map((a) => a.pathname));
       assert.ok(cityLinks.length > 0 && cityLinks.every((path) => path.startsWith(prefix + '/steden/')));
 

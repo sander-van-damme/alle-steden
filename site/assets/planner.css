@@ -636,3 +636,18 @@
 .itinerary-loop.planner-check { display:inline-flex; min-height:2.75rem; padding-inline:.18rem; gap:.4rem; }
 .itinerary-loop input[type=checkbox] { inline-size:1rem; block-size:1rem; min-height:0; }
 @media(max-width:35rem){.itinerary-visit-row { grid-template-columns:minmax(0,1fr); }}
+
+.itinerary-when input[type=date],.itinerary-when input[type=time]{width:auto;max-width:100%}
+#visit-order{padding-inline-start:2rem}
+#visit-order li{padding-block:.25rem;border-bottom:1px solid var(--line)}
+#visit-order li span{display:inline-block;min-width:7rem;cursor:grab}
+#visit-order button,#visit-add{min-height:44px;min-width:44px}
+#edit-trip{margin-block:1rem}
+
+.visit-drag{touch-action:none;user-select:none}
+.visit-drag::before{content:'⠿';color:#58635a;padding-inline-end:.45rem}
+#visit-add{background:#fff;border:1px solid #748076;border-radius:3px;padding-inline:.75rem;color:inherit;font:inherit;cursor:pointer}
+
+.itinerary-city-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem}
+.itinerary-city-entry #visit-add{margin-top:1.5rem}
+@media(max-width:21rem){.itinerary-city-entry{grid-template-columns:minmax(0,1fr)}.itinerary-city-entry #visit-add{margin-top:0;justify-self:start}}

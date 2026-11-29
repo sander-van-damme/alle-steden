@@ -49,7 +49,7 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(240, 243, 233)');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),device.viewport.width);
     const searches=[];
-    const originField=page.getByRole('combobox',{name:'Vanwaar vertrek je?'});
+    const originField=page.getByRole('combobox',{name:'Waar begin je te fietsen of wandelen?'});
     await page.route('https://gisco-services.ec.europa.eu/addressapi/search?**',route=>{
       searches.push(route.request());
       if(new URL(route.request().url()).searchParams.get('q')==='Veldstr Gent')
@@ -78,20 +78,22 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.equal(await page.getByRole('option',{name:/Anders/}).count(),0);
     await activate(page,suggestion);
     assert.equal(await originField.inputValue(),'Botermarkt 1, 9000 Gent');
-    await proceed(page); await chooseStart(page,'Ath'); await chooseEnd(page,'Lessines'); await setTarget(page,20);
+    await proceed(page); await setTarget(page,20);
     await build(page);
     await selected(page).waitFor({timeout:45000});
     assert.equal(addresses.length,0);
     assert.ok(searches.length>=1);
     assert.equal(searches[0].headers().referer,undefined);
-    const track=await downloadGpx(page);
-    assert.doesNotMatch(track.xml,/Botermarkt|3\.72529|51\.05449/);
+    const track=await downloadGpx(page,{minimumPoints:2});
+    assert.ok(calls.routes.some(({via})=>Math.abs(via[0][0]-3.72529)<.00002&&Math.abs(via[0][1]-51.05449)<.00002));
+    assert.ok(track.points.every(([lon,lat])=>Math.hypot((lon-3.72529)*70,(lat-51.05449)*111)>.5));
+    assert.doesNotMatch(track.xml,/Botermarkt/);
     assert.equal(await page.evaluate(()=>localStorage.length),0);
     assert.equal(new URL(page.url()).pathname,'/');
     addressAvailable=false;
     await back(page); await originField.fill('Botermarkt 1, 9000'); await proceed(page);
     await build(page);
-    await selected(page).getByText(/Hieronder staat alleen je route/).waitFor();
+    await page.locator('#planner-itinerary-status[data-state=error]').waitFor();
     assert.equal(addresses.length,1);
     await back(page); await originField.fill('');
     await activate(page,page.getByRole('option',{name:'Gebruik mijn huidige locatie'}));

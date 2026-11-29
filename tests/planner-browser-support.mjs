@@ -14,7 +14,7 @@ export const phone = { viewport:{width:390,height:844},isMobile:true,hasTouch:tr
 export const loc = {form:'#planner-itinerary-form',start:'#itinerary-start',target:'#itinerary-target-km',
   type:'#itinerary-finish',build:'#itinerary-build',advanced:'#itinerary-advanced',date:'#itinerary-date',
   end:'#itinerary-end',status:'#planner-itinerary-status',
-  trip:'[data-itinerary-trip]',km:'[data-itinerary-km]',cities:'[data-itinerary-cities]',stops:'[data-itinerary-stops]',
+  trip:'[data-itinerary-trip]',km:'[data-itinerary-km]',cities:'.itinerary-journey-stops',stops:'[data-itinerary-stops]',
   choice:'[data-distance-route-choice]',poi:'[data-itinerary-pois]',service:'[data-itinerary-services]'};
 export async function withPlanner(port, run) {
   const local = 'http://127.0.0.1:' + port;
@@ -48,7 +48,8 @@ export async function cityEntry(page,origin,slug='aat') {
   assert.equal(target.searchParams.get('city'),slug);
   assert.equal(target.searchParams.get('route'),'1');
   await activate(page,link); await page.locator(loc.build+':enabled').waitFor({state:'attached'});
-  assert.equal((await page.locator(loc.start).inputValue()).toLowerCase(),slug);
+  assert.equal((await page.locator('#visit-order li span').first().innerText()).toLowerCase(),slug);
+  await page.locator('#itinerary-origin').fill(slug);await page.keyboard.press('Escape');
 }
 export async function setTarget(page,km) {
   const mode=await page.locator('[name=itineraryMode]:checked').inputValue();
@@ -67,26 +68,28 @@ export async function chooseStart(page,name) {
   await page.locator(loc.start).fill(name);
 }
 export async function chooseDate(page,date){
-  await page.locator(loc.date).fill(date);
+  await back(page);await page.locator(loc.date).fill(date);
 }
 export async function chooseFinish(page,kind){
   const loop=page.locator(loc.type);
   if(await loop.isChecked()!==(kind==='loop')) await loop.setChecked(kind==='loop');
-  if(kind!=='loop'){
-    const end=page.locator(loc.end), reveal=page.locator('#itinerary-toggle-end');
-    if(await end.isVisible()!==(kind==='specific')) await activate(page,reveal);
-  }
 }
 export async function chooseEnd(page,name){
-  await chooseFinish(page,'specific'); await page.locator(loc.end).fill(name);
+  await back(page);
+  await chooseFinish(page,'specific');
+  await page.locator(loc.start).fill(name);await page.keyboard.press('Escape');
+  await page.locator('#visit-add').click();
 }
-export const proceed = page=>activate(page,page.locator('#itinerary-next'));
-export const back = page=>activate(page,page.locator('#itinerary-back'));
+export const proceed = page=>page.keyboard.press('Escape');
+export async function back(page){
+  const edit=page.locator('#edit-trip');
+  if(await edit.isVisible())await activate(page,edit);
+}
 export const build = page=>activate(page,page.locator(loc.build));
 export const refine = page=>activate(page,page.locator('#itinerary-refine-submit'));
 export const selected = (page)=>page.locator(loc.trip).first();
 export const parsedKm = async (page)=>Number((await selected(page).locator(loc.km).innerText()).match(/[\d]+(?:[.,]\d+)?/)?.[0].replace(',','.'));
-export async function downloadGpx(page) {
+export async function downloadGpx(page,{minimumPoints=3}={}) {
   const map=selected(page).locator('.route-view');
   await map.waitFor({timeout:35_000});
   const [file]=await Promise.all([page.waitForEvent('download'),map.getByRole('link',{name:'Download GPX'}).click()]);
@@ -98,7 +101,7 @@ export async function downloadGpx(page) {
     const waypoints=[...doc.querySelectorAll('wpt')].map(node=>node.querySelector('name')?.textContent?.trim());
     return {valid:!doc.querySelector('parsererror'),points,waypoints,elevation:doc.querySelectorAll('trkpt ele').length};
   },xml);
-  assert.ok(track.valid&&track.points.length>2&&track.elevation>0);
+  assert.ok(track.valid&&track.points.length>=minimumPoints&&track.elevation>0);
   return {...track,xml};
 }
 export function near(a,b,epsilon=0.0003) {return a.every((v,i)=>Math.abs(v-b[i])<epsilon);}

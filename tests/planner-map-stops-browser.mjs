@@ -226,12 +226,12 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     await setTarget(page,25);
     await build(page);
     const services=selected(page).locator(loc.service);
-    await services.getByText('1 toilet · 1 fietsvoorziening langs de route',{exact:true}).waitFor({timeout:25_000});
+    await services.getByText('1 fietsvoorziening',{exact:true}).waitFor({timeout:25_000});
     assert.equal(calls,1);
     assert.equal(pumpCalls,1);
     await selected(page).locator('.route-pin-service-toilet').first().waitFor();
     await activate(page,services.locator('summary'));
-    assert.ok(await services.getByRole('link',{name:/Magdalenasteenweg/}).isVisible());
+    assert.equal(await services.getByRole('link',{name:/Magdalenasteenweg/}).count(),0);
     assert.ok(await services.getByRole('link',{name:'Fietspomp Noordstation'}).isVisible());
     await selected(page).locator('.route-pin-service-repair').first().waitFor();
     assert.equal(await services.getByText('Gastplaats').count(),0);
@@ -239,14 +239,14 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     assert.equal(waterCalls,0);
     await chooseDate(page,'2027-04-10');
     await build(page);
-    await services.getByText('1 toilet · 1 fietsvoorziening langs de route',{exact:true}).waitFor({timeout:25_000});
+    await services.getByText('1 fietsvoorziening',{exact:true}).waitFor({timeout:25_000});
     await activate(page,services.locator('summary'));
     const pumpLink=services.getByRole('link',{name:'Fietspomp Noordstation'});
     await pumpLink.focus();
     deliverWater();
-    await services.getByText(/1 drinkwaterpunt langs de route/).waitFor({timeout:25_000});
+    await services.getByText(/1 drinkwaterpunt/).waitFor({timeout:25_000});
     await selected(page).locator('.route-pin-service-water').first().waitFor();
-    await selected(page).getByText('T = toilet · F = fietshulp · W = drinkwater',{exact:true}).waitFor();
+    assert.equal(await selected(page).locator('.route-map-key').count(),0);
     assert.ok(await pumpLink.evaluate(node=>node===document.activeElement));
     assert.ok(await services.getByRole('link',{name:'Watertappunt Grétry'}).isVisible());
     assert.equal(waterCalls,1);
@@ -262,7 +262,8 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     await chooseEnd(page,'lessen');
     await setTarget(page,25);
     await build(page);
-    await selected(page).locator(loc.cities).waitFor({timeout:20_000});
+    try{await selected(page).locator(loc.cities).waitFor({timeout:20_000});}
+    catch(error){console.log('Trajectcontrole',await page.locator('#planner-itinerary-status').textContent(),await selected(page).allInnerTexts());throw error;}
     assert.equal(calls,1);
     assert.equal(pumpCalls,1);
     assert.equal(waterCalls,1);

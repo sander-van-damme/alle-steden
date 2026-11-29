@@ -1,3 +1,4 @@
+import { sitePath } from './site-paths.js';
 import { approxKm, validDay } from './planner-core.js';
 import { routeLegs } from './planner-chosen.js';
 import { railStations } from './rail-stations.generated.js';
@@ -67,14 +68,15 @@ const anchor = (doc,label,href) => {
   return el;
 };
 
-export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc=globalThis.document}={}) {
+export function renderRouteRail(trip, originCity, {departure,stops=[],passages=[],visitSlugs=[],signal,doc=globalThis.document}={}) {
   if (!doc) return null;
   const endpoints=routeRailEndpoints(trip);
-  const start=nearestStation(endpoints.start), end=nearestStation(endpoints.end);
+  const walking=trip.mode==='walk';
+  const start=walking?null:nearestStation(endpoints.start), end=walking?null:nearestStation(endpoints.end);
   const home=originCity ? nearestStation([originCity.lon,originCity.lat]) : null;
   const host=make(doc,'section',null,'itinerary-rail');
   host.dataset.itineraryRail='';
-  const heading=make(doc,'h3',trip.multiDay||!trip.date?'Je traject':'Je dag op de fiets');
+  const heading=make(doc,'h3','Je traject');
   const list=make(doc,'ol',null,'itinerary-rail-timeline');
   host.append(heading,list);
   const step = (label,content,extra) => {
@@ -89,7 +91,7 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
   };
   const stationLink = item => anchor(doc,stationLabel(item.name,item.local),railUrl({station:item.id}));
   const bikeText = item => make(doc,'span',(item.km<.1 ? '< 0,1' : kilometres.format(item.km))+' km hemelsbreed van de fietsroute');
-  const from=trip.startCity?.name ?? 'Vertrek', to=trip.loop||trip.roundtrip ? from : (trip.destinationCity?.name ?? 'Aankomst');
+  const from=trip.startCity?.name ?? 'Vertrek', to=trip.destinationCity?.name ?? (trip.returnRoute?'Keerpunt':'Aankomst');
   const outwardUrl=home&&start&&railUrl({from:home.id,to:start.id,date:trip.date,timesel:'arrival'});
   const returnUrl=home&&end&&railUrl({from:end.id,to:home.id});
   let outwardRow, returnRow;
@@ -97,11 +99,37 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
   else if (start) step('Begin in '+from,stationLink(start),bikeText(start));
   const cycleSpan=make(doc,'span');
   const badge=(char)=>{const value=make(doc,'b',char,'itinerary-rail-badge');value.setAttribute('aria-hidden','true');return value;};
-  cycleSpan.append(badge('A'),' '+from+' → ',badge(trip.loop||trip.roundtrip?'A':'B'),' '+to+' · '+kilometres.format(trip.km)+' km');
-  const cycleRow=step(trip.mode==='road'?'Wielrenrit':'Fietsrit',cycleSpan);
-  if(stops.length) {
+  const addEndpoint=(letter,city,label)=>{
+    cycleSpan.append(badge(letter),' ');
+    if(city?.slug&&!city.privatePoint)cycleSpan.append(anchor(doc,label,sitePath('/steden/'+encodeURIComponent(city.slug)+'/')));
+    else cycleSpan.append(label);
+  };
+  addEndpoint('A',trip.startCity,from);
+  if(trip.returnRoute){
+    cycleSpan.append(' → ');addEndpoint('B',trip.destinationCity,to);
+    cycleSpan.append(' → ');addEndpoint('A',trip.startCity,from);
+  }else if(trip.loop||trip.roundtrip){
+    cycleSpan.append(' → ');addEndpoint('A',trip.startCity,from);
+  }else{
+    cycleSpan.append(' → ');addEndpoint('B',trip.destinationCity,to);
+  }
+  cycleSpan.append(' · '+kilometres.format(trip.km)+' km');
+  const cycleRow=step(walking?'Wandeling':trip.mode==='road'?'Wielrenrit':'Fietsrit',cycleSpan);
+  const plannedNames=new Set(stops.map(stop=>stop.name));
+  const highlights=(trip.landmarks??[]).filter(place=>Number.isFinite(place.at)&&!plannedNames.has(place.name)).slice(0,3);
+  if(stops.length || passages.length || highlights.length) {
     const onRide=make(doc,'ul',null,'itinerary-journey-stops');
-    for(const stop of stops)onRide.append(make(doc,'li',stop.name+' · ca. '+stop.minutes+' min'));
+    const endpoints=new Set([trip.startCity?.slug,trip.destinationCity?.slug].filter(Boolean));
+    const entries=[...passages.filter(city=>!endpoints.has(city.slug)).map(city=>({km:city.firstKm,label:city.name,slug:city.slug,passage:true})),...highlights.map(place=>({km:place.at*(trip.route?.km??trip.km),label:place.name,landmark:true})),
+      ...stops.map(stop=>({km:stop.kmAlongRoute,label:stop.name+' · ca. '+stop.minutes+' min'}))];
+    for(const entry of entries.sort((a,b)=>a.km-b.km)){
+      const row=make(doc,'li');
+      if(entry.slug)row.append(visitSlugs.includes(entry.slug)?'Bezoekstad · ':'Door ',anchor(doc,entry.label,sitePath('/steden/'+encodeURIComponent(entry.slug)+'/')));
+      else if(entry.passage)row.textContent='Door '+entry.label;
+      else if(entry.landmark)row.textContent='Langs '+entry.label;
+      else row.append(make(doc,'strong',entry.label));
+      onRide.append(row);
+    }
     cycleRow.append(onRide);
   }
   if (returnUrl) returnRow=step('Terug met de trein',anchor(doc,end.name+' → '+home.name,returnUrl),bikeText(end));
@@ -160,7 +188,6 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],signal,doc
   } else if (home && (!start || !end)) {
     host.append(make(doc,'p','Niet bij elk routepunt is een nabij station gevonden.','planner-hint'));
   }
-  if (start || end) host.append(anchor(doc,'Fiets meenemen op de trein',railSource.bike));
   return host;
 }
 

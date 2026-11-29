@@ -2,7 +2,6 @@ import { mobilityFor } from './planner-mobility.js';
 import { sitePath } from './site-paths.js';
 import { getJson } from './sources.js';
 import { geocodeDeparture } from './departure-origin.js';
-import { approxKm } from './planner-core.js';
 import { findRoutePois } from './planner-routing.js';
 import { generateDistanceRoutes } from './planner-itinerary.js';
 import { bindItineraryEditor } from './planner-itinerary-ui.js';
@@ -73,6 +72,7 @@ function clearSelection() {
   selected=null; renderFacilityCredits();
 }
 function reset(message='') {
+  document.querySelector('.planner-featured')?.removeAttribute('hidden');
   refinements.hidden=true;
   refinements.querySelector('#itinerary-refine-status').textContent='';
   search?.controller.abort(); search=null;
@@ -81,7 +81,7 @@ function reset(message='') {
 function title(trip) {
   const from=trip.startCity?.name, end=trip.destinationCity?.name;
   return trip.loop ? 'Lus vanaf '+from : trip.roundtrip ? 'Heen en terug vanaf '+from
-    : end&&end!==from ? from+' naar '+end : 'Rit vanaf '+from;
+    : end&&end!==from ? from+' naar '+end : (trip.mode==='walk'?'Wandeling vanaf ':'Rit vanaf ')+from;
 }
 function renderPassed(view) {
   const list=view.passage?.cities??[], state=view.passage?.state;
@@ -92,21 +92,11 @@ function renderPassed(view) {
     }
     return;
   }
-  const section=el('section',null,'itinerary-band');
-  section.dataset.itineraryCities='';
-  section.append(el('h3','Door deze stadsgemeenten'));
-  const cities=el('ol',null,'itinerary-passage-list');
-  for(const city of list){
-    const item=el('li'); item.dataset.itineraryRole='pass';
-    item.append(link(city.name,sitePath('/steden/'+encodeURIComponent(city.slug)+'/'))); cities.append(item);
-  }
-  section.append(cities);
-  if(state==='partial')section.append(el('p','De lijst kan onvolledig zijn.','planner-hint'));
-  view.passedSlot.replaceChildren(section);
+  syncJourney(view);
 }
 function renderServices(view) {
   renderFacilityCredits(view);
-  const points=view.services?.items??[];
+  const points=(view.services?.items??[]).filter(item=>item.category!=='toilet');
   if(!points.length){view.serviceSlot.replaceChildren();return;}
   let details=view.serviceSlot.firstElementChild;
   if(!details){
@@ -120,7 +110,7 @@ function renderServices(view) {
   const water=points.filter(p=>p.category==='water').length;
   const words=[toilets?toilets+' '+(toilets===1?'toilet':'toiletten'):'',repairs?repairs+' '+(repairs===1?'fietsvoorziening':'fietsvoorzieningen'):'',
     water?water+' '+(water===1?'drinkwaterpunt':'drinkwaterpunten'):''];
-  const title=words.filter(Boolean).join(' · ')+' langs de route';
+  const title=words.filter(Boolean).join(' · ');
   if(summary.textContent!==title)summary.textContent=title;
   const prior=new Map([...list.children].map(row=>[row.dataset.facilityId,row]));
   const active=list.contains(document.activeElement)?document.activeElement:null;
@@ -194,6 +184,16 @@ function renderStopRows(view) {
       const option=el('option',duration(value)); option.value=String(value); option.selected=value===row.minutes; mins.append(option);
     }
     const remove=action('Verwijder','itineraryRemoveStop',row.key); remove.setAttribute('aria-label','Verwijder '+row.name);
+    const alternatives=view.candidates.filter(candidate=>!view.stops.has(candidate.key));
+    if(alternatives.length){
+      const replace=el('select');replace.dataset.replaceStop=row.key;
+      replace.setAttribute('aria-label','Wissel '+row.name);
+      const placeholder=el('option','Wissel stop…');placeholder.value='';replace.append(placeholder);
+      for(const candidate of alternatives){
+        const option=el('option',candidate.name);option.value=candidate.key;replace.append(option);
+      }
+      controls.append(replace);
+    }
     controls.append(mins,remove); item.append(body,controls); list.append(item);
   }
   view.stopList.replaceChildren(list); renderStopBudget(view); syncMarkers(view); syncJourney(view);
@@ -252,6 +252,16 @@ function makeStopEditor(view) {
   });
   box.addEventListener('change',event=>{
     const input=event.target, key=input.dataset.itineraryStopMinutes;
+    if(input.dataset.replaceStop){
+      const from=input.dataset.replaceStop;
+      const candidate=view.candidates.find(item=>item.key===input.value);
+      if(!candidate||!view.stops.has(from)||view.stops.has(candidate.key))return;
+      const minutes=view.stops.get(from).minutes;
+      view.stops.delete(from);
+      view.stops.set(candidate.key,{...candidate,visitKind:candidate.kind,kind:'activity',minutes});
+      choices(view,{stopsChanged:true});
+      view.stopList.querySelector('[data-itinerary-stop-minutes="'+CSS.escape(candidate.key)+'"]')?.focus();
+    }
     if(key&&view.stops.has(key)){
       view.stops.get(key).minutes=Number(input.value); renderStopBudget(view); syncMarkers(view); syncJourney(view);
     }
@@ -283,7 +293,7 @@ async function loadPassages(view) {
   }
   if(selected===view){
     renderPassed(view); choices(view);
-    if(view.trip.multiDay || view.trip.mode==='walk')return; // No date-sensitive facility suggestions for unplanned stages.
+    if(view.trip.multiDay)return; // No date-sensitive facility suggestions for unplanned stages.
     view.localServices=localRouteServices(view.trip,view.passage);
     if(view.localServices.length)updateServices(view);
     if(view.passage.cities.some(city=>city.slug==='brussel')){
@@ -374,9 +384,9 @@ function updateServices(view) {
   renderServices(view);syncMarkers(view);renderAvailability(view);
 }
 function syncJourney(view) {
-  if (!view.railSlot || selected!==view || view.trip.mode==='walk') return;
+  if (!view.railSlot || selected!==view) return;
   const stops=[...view.stops.values()].sort((a,b)=>a.kmAlongRoute-b.kmAlongRoute);
-  const signature=JSON.stringify(stops.map(({key,minutes})=>[key,minutes]));
+  const signature=JSON.stringify([stops.map(({key,minutes})=>[key,minutes]),view.passage?.cities?.map(c=>c.slug)]);
   if(view.rail?.signature===signature)return;
   view.rail?.controller.abort();
   clearTimeout(view.rail?.timer);
@@ -386,9 +396,9 @@ function syncJourney(view) {
       const {renderRouteRail}=await import('./route-rail.js');
       if(selected!==view||controller.signal.aborted)return;
       const {originCity,departure}=view.model.request;
-      const panel=renderRouteRail(view.trip,originCity,{departure,stops,signal:controller.signal});
+      const panel=renderRouteRail(view.trip,originCity,{departure,stops,passages:view.passage?.cities,visitSlugs:view.model.request.visitSlugs,signal:controller.signal});
       if(panel)view.railSlot.replaceChildren(panel);
-    } catch {} // The bike route remains available without optional rail data.
+    } catch(error) { if(!controller.signal.aborted)console.error('Traject kon niet worden getoond.',error); }
   };
   const first=!view.rail;
   view.rail={signature,controller};
@@ -416,15 +426,8 @@ function renderSelected(model,index) {
   metrics.append(mobility.label+' · ',km,(minutes?' · ca. '+minutes+(long?' totale '+mobility.time:' '+mobility.movement):'')+
     (!long&&trip.date?' · '+dayName.format(new Date(trip.date+'T12:00:00Z')):''));
   header.append(heading,metrics);
-  if (!trip.date) header.append(el('p','Zonder datum worden openingsuren, tijdelijke afsluitingen en treinuren niet gecontroleerd.','planner-hint'));
   if (model.originWarning) header.append(el('p',model.originWarning,'planner-hint'));
   if (long) header.append(el('p','Eén doorlopend traject. Dagetappes, overnachtingen, openingsuren en tijdelijke afsluitingen zijn niet ingepland of gecontroleerd.','planner-hint'));
-  if(trip.landmarks?.length){
-    const landmarks=el('p',null,'itinerary-route-landmarks');
-    landmarks.dataset.itineraryLandmarks='';
-    landmarks.append(el('strong','Onderweg: '),trip.landmarks.map(place=>place.name).join(' · '));
-    header.append(landmarks);
-  }
   const view={model,trip,controller:new AbortController(),stops:new Map(),candidates:[],nearby:[],extras:{},
     passedSlot:el('div'),serviceSlot:el('div'),extrasStatus:el('p',null,'planner-hint itinerary-extras-status')};
   selected=view;
@@ -432,7 +435,7 @@ function renderSelected(model,index) {
   view.notices=long||!trip.date?null:renderRouteNotices(trip);
   view.map=renderRouteView(trip,{routeNotices:false,onStopToggle:key=>toggleMapStop(view,key)});
   const railSlot=el('div');
-  view.railSlot=trip.mode==='walk'?null:railSlot;
+  view.railSlot=railSlot;
   const routeLayout=el('div',null,'itinerary-route-layout');
   article.append(header);
   if(view.notices)article.append(view.notices);
@@ -480,15 +483,11 @@ async function calculate(request,{refine=false}={}) {
         model.originWarning=message+' Hieronder staat alleen je route.';
       }
     }
-    if (!request.startSlug && request.originCity) {
-      const excluded=new Set([request.endSlug,...request.viaSlugs]);
-      const nearby=cities.filter(city=>!excluded.has(city.slug)).reduce((best,city)=>
-        !best || approxKm(request.originCity,city)<approxKm(request.originCity,best)?city:best,null);
-      request.startSlug=nearby?.slug;
-      if (nearby&&request.originCity.privatePoint) model.originWarning='Deze route begint in '+nearby.name+', niet aan je exacte vertrekpunt.';
-    }
+    const privateOrigin=request.originCity?.privatePoint ? {...request.originCity,slug:'vertrekpunt',places:[],events:[]} : null;
+    const routeCities=privateOrigin?[...cities,privateOrigin]:cities;
+    if(privateOrigin)request.startSlug=privateOrigin.slug;
     const shape=request.loop===true?'loop':(request.loop||'oneway');
-    const data=await generateDistanceRoutes(cities,{city:request.startSlug,finish:request.endSlug||undefined,
+    const data=await generateDistanceRoutes(routeCities,{city:request.startSlug,finish:request.endSlug||undefined,
       date:request.date,mode:request.mode,via:request.viaSlugs,minKm:request.minKm,maxKm:request.maxKm,targetKm:request.targetKm,loop:shape},{signal:model.controller.signal});
     if(search!==model||model.controller.signal.aborted)return;
     model.trips=data.trips;
@@ -503,7 +502,7 @@ async function calculate(request,{refine=false}={}) {
     if(model.trips.length>1){
       const choices=el('div',null,'itinerary-route-choices'); choices.setAttribute('aria-label','Kies een routevariant');
       model.trips.forEach((trip,index)=>{
-        const button=action(title(trip)+' · '+fmt(trip.km)+' km','distanceRouteChoice',String(index));
+        const button=action('Route '+(index+1)+' · '+fmt(trip.km)+' km','distanceRouteChoice',String(index));
         button.setAttribute('aria-label','Route '+(index+1)+': '+button.textContent);
         button.addEventListener('click',()=>{if(model.index!==index)renderSelected(model,index);});choices.append(button);
       });
@@ -518,7 +517,12 @@ async function calculate(request,{refine=false}={}) {
     renderSelected(model,0);
     result.hidden=false; refinements.hidden=false; showResult.hidden=false; refineStatus.textContent=''; setStatus('Je route is klaar.','success');
     model.previous=null;
-    if(previous)result.focus();
+    form.hidden=true;
+    document.querySelector('.planner-featured')?.setAttribute('hidden','');
+    const edit=document.querySelector('#edit-trip');
+    edit.hidden=false;edit.textContent=[request.originCity?.name,mobility.label,request.targetKm+' km','Wijzigen'].filter(Boolean).join(' · ');
+    edit.onclick=()=>{edit.hidden=true;form.hidden=false;form.querySelector('#itinerary-origin').focus();};
+    edit.focus();
   }catch(error){
     if(search===model&&!model.controller.signal.aborted&&!abort(error)){
       const message=error instanceof RangeError?error.message:'Route zoeken lukt nu niet. Probeer opnieuw.';

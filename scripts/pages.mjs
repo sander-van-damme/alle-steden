@@ -113,13 +113,14 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
         <h1>${home ? 'Plan je route' : 'Routeplanner'}</h1>
       </header>
       <section id="planner-itinerary" aria-labelledby="planner-itinerary-title">
+        <button type="button" id="edit-trip" class="button" hidden></button>
         <form id="planner-itinerary-form" class="planner-panel itinerary-form" aria-labelledby="planner-itinerary-title">
           <h2 id="planner-itinerary-title" class="visually-hidden">Je route maken</h2>
           <section class="itinerary-step" id="itinerary-step-one" aria-labelledby="itinerary-departure-title">
-            <h3 id="itinerary-departure-title" tabindex="-1"><small>1/2</small> Vertrek</h3>
+            <h3 id="itinerary-departure-title" tabindex="-1">Vertrekpunt</h3>
             <div class="itinerary-mobility-fields">
               <div class="itinerary-origin-group">
-                ${plannerPlace('origin','Vanwaar vertrek je?','Stad of adres','aria-describedby="itinerary-location-note"')}
+                ${plannerPlace('origin','Waar begin je te fietsen of wandelen?','Stad, straat of adres','aria-describedby="itinerary-location-note"')}
                 <p id="itinerary-location-status" role="status" class="planner-hint" hidden></p>
                 <p class="planner-hint" id="itinerary-location-note" hidden><span id="itinerary-address-note">Voor adressuggesties sturen we je zoektekst door. </span><a href="/privacy/">Privacy</a></p>
               </div>
@@ -133,11 +134,10 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
                 </div>
               </fieldset>
             </div>
-            <button type="button" class="button primary itinerary-next" id="itinerary-next" disabled>Verder <span aria-hidden="true">→</span></button>
           </section>
-          <section class="itinerary-step itinerary-route-preferences" id="itinerary-step-two" aria-labelledby="itinerary-preferences-title" hidden>
-            <h3 id="itinerary-preferences-title" tabindex="-1"><small>2/2</small> Je route</h3>
-            <p class="itinerary-trip-summary" id="itinerary-trip-summary"></p>
+          <section class="itinerary-step itinerary-route-preferences" id="itinerary-step-two" aria-labelledby="itinerary-preferences-title">
+            <h3 id="itinerary-preferences-title" tabindex="-1">Routeopties</h3>
+
             <div class="itinerary-simple-grid">
               <div class="itinerary-when">
                 <label for="itinerary-date"><span class="itinerary-icon-label">${mobilityIcon('calendar')}Datum <small>optioneel</small></span>
@@ -158,20 +158,20 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
                 </div>
               </div>
               <fieldset class="itinerary-visit-cities">
-                <legend class="itinerary-icon-label">${mobilityIcon('city')}Bezoeksteden <small>optioneel</small></legend>
-                <div class="itinerary-visit-row">
-                  ${plannerPlace('start','Eerste bezoekstad','Laat de planner kiezen','','pin')}
-                  <div id="itinerary-end-field" hidden>${plannerPlace('end','Eindstad','Typ een stad','disabled','flag')}</div>
+                <legend class="itinerary-icon-label">${mobilityIcon('city')}Welke steden wil je bezoeken? <small>optioneel</small></legend>
+                <ol id="visit-order" type="A"></ol>
+                <div class="itinerary-city-entry">
+                  ${plannerPlace('start','Stad','Laat de planner kiezen')}
+                  <button type="button" id="visit-add">Voeg toe</button>
                 </div>
                 <div class="itinerary-finish-options">
-                  <button type="button" id="itinerary-toggle-end" class="itinerary-optional-stop" aria-controls="itinerary-end-field" aria-expanded="false"><span aria-hidden="true">+</span> Eindstad toevoegen</button>
                   <label class="planner-check itinerary-loop"><input id="itinerary-finish" type="checkbox"><span class="itinerary-icon-label">${mobilityIcon('loop')}Lus maken</span></label>
                 </div>
               </fieldset>
             </div>
           </section>
-          <div class="itinerary-actions" id="itinerary-step-actions" hidden>
-            <button type="button" class="button" id="itinerary-back">Terug</button>
+          <div class="itinerary-actions" id="itinerary-step-actions">
+
             <button type="submit" id="itinerary-build" class="button primary" disabled>Bereken route <span aria-hidden="true">→</span></button>
           </div>
           <p id="planner-itinerary-status" class="planner-status" role="status"></p>
@@ -183,11 +183,6 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
             <details class="itinerary-advanced" id="itinerary-advanced">
               <summary>Route aanpassen</summary>
               <div class="itinerary-advanced-body">
-                <fieldset class="itinerary-via-fields">
-                  <legend>Tussensteden</legend>
-                  ${plannerPlace('via-first','Eerste tussenstad','Typ een stad')}
-                  ${plannerPlace('via-next','Tweede tussenstad','Typ een stad')}
-                </fieldset>
                 <fieldset class="planner-activities itinerary-activities">
                   <legend>Wat wil je bezoeken?</legend>
                   <div class="planner-activity-options">
