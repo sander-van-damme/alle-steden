@@ -134,13 +134,20 @@ try {
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), width);
     assert.ok(await mobile.getByRole('link', { name: 'Planner', exact:true }).isVisible());
   }
+  // Verify the layout with the cover loaded, independent of Commons connectivity in CI.
+  await mobile.route('https://thumb.wikimedia.org/**', (route) => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720"><rect width="960" height="720" fill="#536f52"/></svg>',
+  }));
   await mobile.goto(base + city);
   assert.equal(await mobile.getByRole('heading', { level: 1 }).innerText(), 'Gent');
+  await mobile.waitForFunction(() => document.querySelector('.city-cover img')?.naturalWidth > 0);
+  const cover = await mobile.locator('.city-cover img').boundingBox();
+  assert.ok(cover && Math.abs(cover.width / cover.height - 16 / 9) < 0.03);
   await mobile.evaluate(() => document.fonts.ready);
   const activitiesTop = (await mobile.getByRole('heading', { name: 'Te doen' }).boundingBox()).y;
-  // The heading stays in the first screen, with room for the filters and first entry.
-  // Allow a few lines of wrapping between platform fonts.
-  assert.ok(activitiesTop < 500, `Te doen is too far down on mobile: ${activitiesTop}px`);
+  // Leave at least 150 px for the activity controls and content in the first screen.
+  assert.ok(activitiesTop < mobile.viewportSize().height - 150, `Te doen is too far down on mobile: ${activitiesTop}px`);
   const mobilePlace = mobile.getByRole('link', { name: 'Gravensteen', exact: true });
   assert.ok((await mobilePlace.boundingBox()).height >= 44);
   assert.ok((await desktop.getByRole('link', { name: 'Gravensteen', exact: true }).boundingBox()).height < 44);
