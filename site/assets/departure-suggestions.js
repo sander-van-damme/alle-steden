@@ -8,6 +8,25 @@ const key = value => value.toLocaleLowerCase('nl-BE').normalize('NFD').replace(/
 const displayName=value=>value===value.toLocaleUpperCase('nl-BE')
   ? value.toLocaleLowerCase('nl-BE').replace(/(^|[\s-])\p{L}/gu,part=>part.toLocaleUpperCase('nl-BE')) : value;
 
+// UrbIS's structured fields can be Dutch even when it matched a French
+// query. Use the displayed street and municipality from that same result.
+function regionalRow(row){
+  const streetOnly=row.LocationType.endsWith('_straat');
+  const number=text(row.Housenumber);
+  let street=row.Thoroughfarename, city=row.Municipality;
+  if(row.LocationType.startsWith('urbis_')){
+    const parts=text(row.FormattedAddress).split(',').map(text);
+    if(parts.length===2&&parts[0]&&parts[1]){
+      const localizedStreet=streetOnly?parts[0]:number &&
+        parts[0].toLowerCase().endsWith(' '+number.toLowerCase()) && parts[0].slice(0,-number.length-1);
+      const localizedCity=parts[1].replace(/^\d{4}\s+/u,'').replace(/\s*\(\d{4}\)$/u,'');
+      if(localizedStreet&&localizedCity){street=localizedStreet;city=localizedCity;}
+    }
+  }
+  return {L0:'BE',TF:street,LD:number,PC:row.Zipcode,L2:city,streetOnly,
+    XY:[row.Location?.Lon_WGS84,row.Location?.Lat_WGS84]};
+}
+
 async function fetchMatches(query,regional,signal,fetcher,brusselsOnly=false){
   const timeout=AbortSignal.timeout(regional ? 12_000 : 8_000);
   const url=regional ? regionalEndpoint+'?'+new URLSearchParams({q:query,c:'6'})
@@ -19,11 +38,7 @@ async function fetchMatches(query,regional,signal,fetcher,brusselsOnly=false){
   if(!response.ok)throw new Error('Address autocomplete unavailable');
   const data=await response.json();
   const results=regional ? data.LocationResult?.filter(row=>/^(?:urbis_(?:huisnummer|straat)|basisregisters_(?:huisnummer(?:_.+)?|aangeduidDoorBeheerder|afgeleidVanObject|geïnterpoleerd|straat))$/u.test(row?.LocationType) &&
-    (!brusselsOnly||row.LocationType.startsWith('urbis_'))).map(row=>({
-    L0:'BE', TF:row.Thoroughfarename, LD:row.Housenumber, PC:row.Zipcode, L2:row.Municipality,
-    streetOnly:row.LocationType.endsWith('_straat'),
-    XY:[row.Location?.Lon_WGS84,row.Location?.Lat_WGS84],
-  })) : data.results;
+    (!brusselsOnly||row.LocationType.startsWith('urbis_'))).map(regionalRow) : data.results;
   signal?.throwIfAborted();
   if(!Array.isArray(results))throw new Error('Invalid address autocomplete response');
   const values=new Map(), tokens=key(query).split(' ').filter(Boolean);

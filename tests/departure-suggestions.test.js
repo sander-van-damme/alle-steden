@@ -46,7 +46,8 @@ test('street prefixes retry the regional provider, return approximate streets, a
 
 test('Brussels-only partial streets can be suggested without an invented house number or postcode',async()=>{
   const result=await suggestDepartures('Rue de la Lo Bruxelles',{fetcher:async()=>Response.json({
-    LocationResult:[{LocationType:'urbis_straat',Thoroughfarename:'Rue de la Loi',Municipality:'Bruxelles',
+    LocationResult:[{LocationType:'urbis_straat',Thoroughfarename:'Wetstraat',Municipality:'Brussel',
+      FormattedAddress:'Rue de la Loi, Bruxelles',
       Location:{Lon_WGS84:4.368,Lat_WGS84:50.846}}],
   })});
   assert.equal(result[0].name,'Rue de la Loi, Bruxelles');
