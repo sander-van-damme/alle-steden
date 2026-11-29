@@ -64,3 +64,19 @@ test('official Aat public facilities appear only for a matching actual route',()
   assert.deepEqual(localRouteServices(trip,{cities:[]}),[]);
   assert.deepEqual(localRouteServices({...trip,route:{...route,coordinates:[[3.77,50.60],[3.79,50.60]]}},passage),[]);
 });
+
+test('Graslei pump is pinned at its street approach on a nearby single-day Gent cycling route only',()=>{
+  const passage={cities:[{slug:'gent'}]};
+  const trip={mode:'cycle',km:.695,route:{km:.695,coordinates:[[3.7187,51.0548],[3.7211679,51.0540043],[3.7241,51.0531]]}};
+  const [point,...rest]=localRouteServices(trip,passage);
+  assert.deepEqual(rest,[]);
+  assert.equal(point.name,'Fietspomp · Graslei');
+  assert.equal(point.category,'repair');
+  assert.ok(point.distanceToRouteKm<.001);
+  assert.equal(new URL(point.url).origin,'https://stad.gent');
+  assert.equal(point.hours,undefined);
+  for(const skip of [{mode:'walk'},{multiDay:true},{km:101},{route:{km:2,coordinates:[[3.69,51.02],[3.70,51.03]]}}]){
+    assert.deepEqual(localRouteServices({...trip,...skip},passage),[]);
+  }
+  assert.deepEqual(localRouteServices(trip,{cities:[{slug:'eeklo'}]}),[]);
+});

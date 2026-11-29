@@ -8,11 +8,29 @@ const ath = Object.freeze([
   { id:'osm-n12060857285', name:'Toilet · Esplanade', lon:3.7813302, lat:50.6320083,
     url:'https://www.openstreetmap.org/node/12060857285' },
 ]);
+export const grasleiPumpSource = Object.freeze({
+  label:'De Fietsambassade Gent · Fietspompen',
+  url:'https://fietsambassade.gent.be/nl/fietspompen-gent',
+});
+
+const graslei = Object.freeze({
+  id:'gent:graslei-pump', name:'Fietspomp · Graslei', type:'Fietspomp', category:'repair',
+  // Street-level approach to the ramp, not the underground pump. OSM node 1235812683.
+  lon:3.7211679, lat:51.0540043,
+  url:'https://stad.gent/nl/openingsuren-adressen/de-fietsambassade-gent-fietsenparking-graslei',
+  source:grasleiPumpSource,
+});
+
 export function localRouteServices(trip, passage) {
-  if (!passage?.cities?.some(city=>city.slug==='aat'))return [];
-  return ath.flatMap(place=>{
+  const cities=passage?.cities??[];
+  const places=cities.some(city=>city.slug==='aat')
+    ? ath.map(place=>({...place,category:'toilet'})) : [];
+  if (trip.mode!=='walk' && !trip.multiDay && trip.km<=100 && cities.some(city=>city.slug==='gent')) {
+    places.push(graslei);
+  }
+  return places.flatMap(place=>{
     const along=positionOnTrip(trip,place);
     return along&&along.distanceToRouteKm<=.65
-      ? [{...place,...along,category:'toilet'}] : [];
+      ? [{...place,...along}] : [];
   });
 }

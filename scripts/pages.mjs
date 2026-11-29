@@ -1,3 +1,4 @@
+import { grasleiPumpSource } from '../site/assets/route-local-services.js';
 import { antwerpToiletsSource } from '../site/assets/antwerp-toilets.js';
 import { brusselsToiletsSource } from '../site/assets/brussels-toilets.js';
 import { brusselsPumpsSource } from '../site/assets/brussels-pumps.js';
@@ -88,6 +89,7 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
     ['Brussel Mobiliteit · Fietspompen',brusselsPumpsSource.url,'CC0',brusselsPumpsSource.license,'brusselsPumps'],
     ['bron stad Antwerpen · toiletten',antwerpToiletsSource.url,'Gratis Open Data Licentie',antwerpToiletsSource.license,'antwerpToilets'],
     ['ChasseOnWeb · SPW / DNF',forestNoticeSource.metadata,'CC BY 4.0',forestNoticeSource.license],
+    [grasleiPumpSource.label,grasleiPumpSource.url,null,null,'grasleiPump'],
     ['Digitaal Vlaanderen · adressuggesties Brussel','https://www.vlaanderen.be/datavindplaats/catalogus/geolocation-service'],
     ['Eurostat GISCO · adressuggesties','https://gisco-services.ec.europa.eu/addressapi/docs/'],
     ['iRail','https://docs.irail.be/#stations'],

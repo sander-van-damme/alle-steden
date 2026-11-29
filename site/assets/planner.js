@@ -10,7 +10,7 @@ import { renderRouteNotices, renderRouteView } from './planner-route-view.js';
 import { localRouteServices } from './route-local-services.js';
 import { findAntwerpToilets } from './antwerp-toilets.js';
 import { findBrusselsToilets, mergeRouteFacilities } from './brussels-toilets.js';
-import { findBrusselsPumps, mergeBrusselsPumps } from './brussels-pumps.js';
+import { findBrusselsPumps, mergeRoutePumps } from './brussels-pumps.js';
 import { findBrusselsWater } from './brussels-water.js';
 import { makeStopCandidates, pointAtKm, routeLegs, stopMinuteOptions } from './planner-chosen.js';
 
@@ -57,7 +57,9 @@ function renderFacilityCredits(view) {
   const credits=[...document.querySelectorAll('#planner-credits > li')];
   for(const credit of credits){
     const key=credit.dataset.facilityCredit;
-    if(key)credit.hidden=!(view?.[key]?.length);
+    if(key)credit.hidden=key==='grasleiPump'
+      ? !view?.services?.items?.some(point=>point.id==='gent:graslei-pump')
+      : !(view?.[key]?.length);
   }
   const visible=credits.filter(credit=>!credit.hidden);
   visible.forEach((credit,index)=>{credit.querySelector('[data-credit-separator]').textContent=index<visible.length-1?', ':'';});
@@ -330,8 +332,11 @@ async function loadBrusselsWater(view) {
   updateServices(view);
 }
 function updateServices(view) {
-  const points=mergeRouteFacilities([...(view.brusselsToilets??[]),...(view.antwerpToilets??[])],[...(view.localServices??[]),...(view.flemishServices??[])]);
-  view.services={items:[...mergeBrusselsPumps(view.brusselsPumps??[],points),...(view.brusselsWater??[])]
+  const local=view.localServices??[];
+  const points=mergeRouteFacilities([...(view.brusselsToilets??[]),...(view.antwerpToilets??[])],
+    [...local.filter(point=>point.category!=='repair'),...(view.flemishServices??[])]);
+  const pumps=[...(view.brusselsPumps??[]),...local.filter(point=>point.category==='repair')];
+  view.services={items:[...mergeRoutePumps(pumps,points),...(view.brusselsWater??[])]
     .sort((a,b)=>a.kmAlongRoute-b.kmAlongRoute)};
   renderServices(view);syncMarkers(view);renderAvailability(view);
 }

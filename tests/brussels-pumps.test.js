@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findBrusselsPumps, mergeBrusselsPumps } from '../site/assets/brussels-pumps.js';
+import { findBrusselsPumps, mergeRoutePumps } from '../site/assets/brussels-pumps.js';
 
 const passage = { regions: ['Brussels Hoofdstedelijk Gewest'] };
 const trip = { route: { km: 2, coordinates: [[4.35,50.84],[4.36,50.86]] } };
@@ -42,8 +42,8 @@ test('pump merge preserves equipped stations and toilets but does not discard se
   const equipped = {...p,id:'both',lat:50.85001,type:'Fietsherstelpunt en fietspomp'};
   const tools = {...p,id:'tools',type:'Fietsherstelpunt'};
   const toilet = {...p,id:'toilet',category:'toilet'};
-  assert.deepEqual(mergeBrusselsPumps([p],[tools,toilet]).map(q=>q.id).sort(),['p','toilet','tools']);
-  assert.deepEqual(mergeBrusselsPumps([p],[equipped,tools,toilet]).map(q=>q.id).sort(),['both','toilet','tools']);
+  assert.deepEqual(mergeRoutePumps([p],[tools,toilet]).map(q=>q.id).sort(),['p','toilet','tools']);
+  assert.deepEqual(mergeRoutePumps([p],[equipped,tools,toilet]).map(q=>q.id).sort(),['both','toilet','tools']);
   const extra = Array.from({length:8},(_,i)=>({...p,id:'extra'+i,distanceToRouteKm:.2+i*.01}));
-  assert.equal(mergeBrusselsPumps(extra,[tools,toilet]).filter(q=>q.category==='repair').length,6);
+  assert.equal(mergeRoutePumps(extra,[tools,toilet]).filter(q=>q.category==='repair').length,6);
 });

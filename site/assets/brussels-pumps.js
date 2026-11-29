@@ -58,7 +58,7 @@ export async function findBrusselsPumps(trip, passage, { fetcher = fetchPublic, 
   return [...points.values()];
 }
 
-export function mergeBrusselsPumps(pumps, points) {
+export function mergeRoutePumps(pumps, points) {
   if (!pumps.length) return points;
   const near = (a, b) => Math.hypot((a.lon - b.lon) * Math.cos((a.lat + b.lat) * Math.PI / 360), a.lat - b.lat) * 111.195 <= .035;
   const repairs = points.filter(p => p.category === 'repair');
