@@ -9,7 +9,7 @@ const displayName=value=>value===value.toLocaleUpperCase('nl-BE')
   ? value.toLocaleLowerCase('nl-BE').replace(/(^|[\s-])\p{L}/gu,part=>part.toLocaleUpperCase('nl-BE')) : value;
 
 async function fetchMatches(query,regional,signal,fetcher,brusselsOnly=false){
-  const timeout=AbortSignal.timeout(4000);
+  const timeout=AbortSignal.timeout(regional ? 12_000 : 8_000);
   const url=regional ? regionalEndpoint+'?'+new URLSearchParams({q:query,c:'6'})
     : endpoint+'?'+new URLSearchParams({q:query});
   const response=await fetcher(url,{
