@@ -28,6 +28,8 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.deepEqual(headingTypeface,{selected:true,loaded:true,bodyUnchanged:true});
     assert.equal(await page.getByRole('link',{name:'Bekijk alle steden'}).getAttribute('href'),'/steden/');
     const featured=page.getByRole('region',{name:'Een paar steden om te beginnen'});
+    assert.equal(await featured.evaluate(section=>getComputedStyle(section).backgroundColor),'rgb(226, 234, 219)');
+    assert.equal(await featured.locator('.featured-city-map').first().evaluate(map=>getComputedStyle(map).backgroundColor),'rgb(246, 248, 241)');
     const portraits=await featured.locator('.planner-featured-list li a').evaluateAll(links=>links.map(a=>{
       const map=a.querySelector('svg.featured-city-map'), dot=map.querySelector('circle');
       return {href:a.getAttribute('href'), name:a.querySelector('strong').textContent,

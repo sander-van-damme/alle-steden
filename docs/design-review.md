@@ -23,3 +23,7 @@ De audit via URL op de kalender gaf een oude of onjuiste beschrijving (serif, cr
 ### Planner: vertrek eerst, verfijnen na de voorstellen
 
 De uitgeklapte oude planner combineerde drie vervoerskeuzes, dubbele stadsbediening, twee afstanden met schuiven en bezoekfilters op één formulier. De nieuwe bediening heeft één actie per stap, twee vervoerskeuzes en één richtafstand; bezoekfilters en tussensteden staan bij de routevoorstellen. Hetzelfde zoekveld houdt suggesties voor stad, adres en huidige locatie bij elkaar. De getoonde resultaten, GPX en bezoekkeuzes blijven beschikbaar. Controleer klein scherm, toetsenbord, werkelijke adresantwoorden en bijsturen na een voorstel apart.
+
+### Homepage: vind de steden onder de planner
+
+De bruikbare aanwijzing uit de homepage-audit (C, `YzB4vj2rTW`) was om het doorbladeren van de steden visueel los te maken van de routeplanning. De actuele pagina had al maar één pijl, bij ‘Bekijk alle steden’. Behoud die ene pijl, de herkenbare gemeentecontouren en de onderlijnde stadsnamen. Een afzonderlijke saliegroene strook scheidt de vier steden van het formulier zonder de algemene paginakleur of de compacte bronnen te wijzigen. Controleer leesbaarheid, toetsenbordfocus, aanraakdoelen en breedte op mobiel en desktop.
