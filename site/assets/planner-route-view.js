@@ -575,22 +575,26 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     drawing.setAttribute('transform', `translate(${origin[0] * scale - left} ${origin[1] * scale - top}) scale(${scale / drawingScale})`);
     if(cursorPoint){cursor.setAttribute('cx',cursorPoint[0]*scale-left);cursor.setAttribute('cy',cursorPoint[1]*scale-top);overlay.append(cursor);}
     const positions=markerNodes.map(entry=>({entry, anchor:[entry.projected[0]*scale-left,entry.projected[1]*scale-top]}));
-    const cityPins=positions.filter(({entry})=>entry.marker.type==='city').map(({anchor})=>anchor);
-    const reserved=[...cityPins];
-    const close=(p,q,threshold)=>Math.hypot(p[0]-q[0],p[1]-q[1])<threshold;
-    // Keep the route endpoints where they are. Only move overlapping auxiliary
-    // symbols, with a leader to the original coordinate; geometry and GPX stay unchanged.
-    for(const {entry,anchor} of positions){
+    const priority=({entry:{marker:{type}}})=>type==='city'?0:
+      ['planned-stop','visit','pause'].includes(type)?1:type==='landmark'?2:type.startsWith('service-')?4:3;
+    const reserved=[];
+    const inside=(p,inset=0)=>p[0]>=inset&&p[0]<=width-inset&&p[1]>=inset&&p[1]<=height-inset;
+    // Anchor the endpoints. At crowded zoom levels, reserve space for planned
+    // stops first and keep each moved symbol tied to its verified location.
+    // Only the symbols move: the route line and exported waypoints do not.
+    for(const position of positions.sort((a,b)=>priority(a)-priority(b))){
+      const {entry,anchor}=position, rank=priority(position);
       let at=anchor;
-      if(entry.marker.type!=='city' && anchor[0]>=0 && anchor[0]<=width && anchor[1]>=0 && anchor[1]<=height
-        && cityPins.some(city=>close(city,anchor,25))){
-        const fits=p=>p[0]>=12 && p[0]<=width-12 && p[1]>=12 && p[1]<=height-12;
-        const candidates=[29,38,48].flatMap(radius=>[0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4]
-          .map(angle=>[anchor[0]+radius*Math.cos(angle),anchor[1]+radius*Math.sin(angle)]))
-          .filter(p=>fits(p)&&!cityPins.some(city=>close(city,p,27)));
-        at=candidates.find(p=>!reserved.some(other=>close(other,p,23)))??candidates[0]??anchor;
+      if(inside(anchor)){
+        const clear=p=>reserved.every(other=>Math.hypot(p[0]-other.point[0],p[1]-other.point[1])>=(other.city?27:24));
+        if(rank!==0&&!clear(anchor)){
+          const directions=[0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4];
+          const room=[24,29,41,53,65].flatMap(radius=>directions
+            .map(angle=>[anchor[0]+radius*Math.cos(angle),anchor[1]+radius*Math.sin(angle)]));
+          at=room.find(p=>inside(p,14)&&clear(p))??anchor;
+        }
+        reserved.push({point:at,city:rank===0});
       }
-      if(entry.marker.type!=='city')reserved.push(at);
       entry.leader.toggleAttribute('hidden',at===anchor);
       if(at!==anchor){
         entry.leader.setAttribute('x2',(anchor[0]-at[0]).toFixed(1));

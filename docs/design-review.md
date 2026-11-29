@@ -51,3 +51,7 @@ Een verse De-slop-schermafbeelding van het resultaat van een rit van 29,1 km van
 ### Bocht als sitebrede identiteit
 
 Na vergelijking van routeproducten, plaatsmerken en bewegwijzering blijft Bocht het hoofdmerk. Gebruik een vaste asymmetrische knik met een open en een gevuld eindpunt, op het tabblad en naast de naam. Geen verzonnen merkroute in de kaart. Een gedeeld mineraalgroen oppervlak, inkt, randkleur en rode selectie verbinden Planner en resultaat, Steden, Kalender, stadsfiches en leesbare informatiepagina's. De kalender houdt buitenmaanddagen en weekenden zichtbaar subtiel apart; de gekozen datum houdt een zichtbare eigen rand. De stadslaag behoudt zijn echte geografische vormen en fotografie. Op telefoon en desktop checken we de echte taken, contrast en afwezigheid van zijwaartse scroll vóór publicatie; de uitgevoerde vergelijking is een interne browserproef, geen gemeten merkherkenning bij gebruikers.
+
+### Overlappende routepunten
+
+De verse B-audit van de Gentse voorbeeldrit wees op kaartpunten die elkaar bedekten. Houd begin en eind vast, geef geplande stops en buitenstops als eerste ruimte, en schuif zo nodig de symbolen van suggesties en voorzieningen uit elkaar. Een lijn blijft wijzen naar de echte locatie. De route, de bediening van elke stop en de GPX veranderen niet.

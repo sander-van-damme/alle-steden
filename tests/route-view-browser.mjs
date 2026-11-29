@@ -273,7 +273,9 @@ async function verifyCrowdedStopHit(context) {
     await west.waitFor(); await east.waitFor();
     const [a,b]=await Promise.all([center(west),center(east)]);
     const gap=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    assert.ok(gap>=10&&gap<=20,'Fixture must exercise 10–20 CSS px center separation, got '+gap);
+    assert.ok(gap>=24&&gap<44,'Stops are separated while their touch areas can still overlap, got '+gap);
+    const leader=await east.locator('.route-pin-leader').getAttribute('hidden');
+    assert.equal(leader,null,'Displaced stop shows which real point it belongs to');
     await tapCenter(west);
     assert.equal(await popup.getByRole('heading').innerText(),'Westelijke stop','Center tap must not go to the overlapping later hit circle');
     await close();
@@ -282,6 +284,9 @@ async function verifyCrowdedStopHit(context) {
     await popup.getByRole('button',{name:'Voeg stop toe'}).tap();
     assert.equal(await east.getAttribute('data-route-stop-state'),'planned');
     await close();
+    const [plannedWest,plannedEast]=await Promise.all([center(west),center(east)]);
+    assert.ok(Math.hypot(plannedWest[0]-plannedEast[0],plannedWest[1]-plannedEast[1])>=24);
+    assert.equal(await east.locator('.route-pin-leader').getAttribute('hidden'),'','Planned stop gets the original anchor before suggestions');
     await tapCenter(west);
     assert.equal(await popup.getByRole('heading').innerText(),'Westelijke stop','Planning nearby stop must not steal this center tap');
     await close();
