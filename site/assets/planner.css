@@ -335,7 +335,9 @@
 .itinerary-form [hidden] { display: none !important; }
 .itinerary-actions { margin-top: .8rem; }
 .itinerary-actions .button { margin-top: 0; }
-.itinerary-form-error { color: var(--planner-focus); font-weight: 660; }
+.itinerary-form-error { color: var(--planner-focus); font-size:.82rem; font-weight:660; margin:.3rem 0 0; }
+.itinerary-form-error:empty { display:none; }
+.itinerary-place input[aria-invalid="true"] { border-color:var(--planner-focus); }
 #planner-itinerary-status:empty { display: none; }
 #planner-itinerary-result:not(:empty) { margin-top: 1rem; }
 @media (min-width: 56rem) {

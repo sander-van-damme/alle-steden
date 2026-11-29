@@ -12,7 +12,7 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
   const date=find('itinerary-date');
   const finish=find('itinerary-finish'), toggleEnd=find('itinerary-toggle-end');
   const departure=find('itinerary-departure'), target=find('itinerary-target-km');
-  const status=find('itinerary-location-status'), error=find('itinerary-form-error');
+  const status=find('itinerary-location-status');
   const originNote=find('itinerary-location-note'), submit=find('itinerary-build');
   const first=find('itinerary-step-one'), second=find('itinerary-step-two'), actions=find('itinerary-step-actions');
   const modeInputs=[...form.querySelectorAll('[name=itineraryMode]')];
@@ -36,7 +36,14 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
     find('itinerary-scheduled-only').disabled=!date.value;
     find('itinerary-trip-summary').textContent=[origin.value.trim(),mobilityFor(mode()).label].filter(Boolean).join(' · ');
   }
-  function edited(){error.textContent='';onEdit?.();}
+  function clearErrors(){
+    for(const input of [start,end,...vias]){
+      if(!input.hasAttribute('aria-invalid'))continue;
+      input.removeAttribute('aria-invalid');
+      find(input.id+'-error').textContent='';
+    }
+  }
+  function edited(){clearErrors();onEdit?.();}
   function transition(step,{focus=true}={}){
     first.hidden=step!==1; second.hidden=actions.hidden=step!==2;
     if(focus)(step===1?first:second).querySelector('h3').focus();
@@ -66,8 +73,8 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
   }));
   origin.addEventListener('focus',()=>{originNote.hidden=false;});
   for(const input of [start,end,...vias]) inputs.set(input,bindPlannerPlace(input,cities,{
-    onEdit:()=>{if(!vias.includes(input))edited();},
-    onPick:()=>{if(!vias.includes(input))edited();},
+    onEdit:()=>{if(!vias.includes(input))edited();else clearErrors();},
+    onPick:()=>{if(!vias.includes(input))edited();else clearErrors();},
   }));
   const city=input=>inputs.get(input)?.city();
   function readRequest(){
@@ -136,8 +143,10 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
     if(first.hidden===false){find('itinerary-next').click();return;}
     const request=readRequest();
     function fail(message,input){
-      const output=refinements.contains(input)?find('itinerary-refine-status'):error;
-      output.textContent=message;input.focus();
+      clearErrors();
+      input.setAttribute('aria-invalid','true');
+      find(input.id+'-error').textContent=message;
+      input.focus();
     }
     if(start.value.trim()&&!city(start))return fail('Kies een bezoekstad uit de suggesties.',start);
     if(!catalog.has(request.startSlug)&&!request.originCity&&!request.originAddress){
@@ -147,8 +156,13 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
       return fail('Kies een andere eindstad of maak een lus.',end);
     }
     for(const input of vias)if(input.value.trim()&&!city(input))return fail('Kies een tussenstad uit de suggesties.',input);
-    const ordered=[request.startSlug,...request.viaSlugs,request.endSlug].filter(Boolean);
-    if(new Set(ordered).size!==ordered.length)return fail('Kies verschillende steden voor begin, tussenstops en einde.',vias[0]);
+    const used=new Set([request.startSlug,request.endSlug].filter(Boolean));
+    for(const input of vias){
+      const slug=city(input)?.slug;
+      if(!slug)continue;
+      if(used.has(slug))return fail('Deze stad staat al op je route. Kies een andere tussenstad.',input);
+      used.add(slug);
+    }
     if(request.originAddress&&!parseDepartureAddress(request.originAddress)){
       transition(1);locationStatus('Kies een suggestie, of typ een volledig adres: Straat 12, 9000.');return;
     }

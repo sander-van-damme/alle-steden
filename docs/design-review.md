@@ -27,3 +27,7 @@ De uitgeklapte oude planner combineerde drie vervoerskeuzes, dubbele stadsbedien
 ### Homepage: vind de steden onder de planner
 
 De bruikbare aanwijzing uit de homepage-audit (C, `YzB4vj2rTW`) was om het doorbladeren van de steden visueel los te maken van de routeplanning. De actuele pagina had al maar één pijl, bij ‘Bekijk alle steden’. Behoud die ene pijl, de herkenbare gemeentecontouren en de onderlijnde stadsnamen. Een afzonderlijke saliegroene strook scheidt de vier steden van het formulier zonder de algemene paginakleur of de compacte bronnen te wijzigen. Controleer leesbaarheid, toetsenbordfocus, aanraakdoelen en breedte op mobiel en desktop.
+
+### Planner: een stad herstellen
+
+De fout bij een ongeldige of dubbele stad stond eerder onder de formulierknoppen of het verfijningsblok, ver van de focus. Toon één korte herstelactie direct onder het betreffende veld. Koppel de boodschap aan het veld, zet de focus daar en verwijder de melding zodra iemand de invoer verbetert. Bij een dubbele tussenstad wijst de melding het werkelijke invoerveld aan. Geen extra tekst bij geldige invoer.

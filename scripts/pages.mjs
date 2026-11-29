@@ -58,8 +58,10 @@ export function calendarPage(catalog) {
 }
 
 function plannerPlace(id, label, placeholder, options='', icon='') {
+  const errorId=id==='origin' ? '' : `itinerary-${id}-error`;
   return `<div class="itinerary-place" data-planner-place="${id}">
-    <label for="itinerary-${id}">${icon ? `<span class="itinerary-icon-label">${mobilityIcon(icon)}${label}</span>` : label}<input id="itinerary-${id}" type="text" placeholder="${placeholder}" autocomplete="off" maxlength="${id==='origin'?150:100}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itinerary-${id}-choices" ${options}></label>
+    <label for="itinerary-${id}">${icon ? `<span class="itinerary-icon-label">${mobilityIcon(icon)}${label}</span>` : label}<input id="itinerary-${id}" type="text" placeholder="${placeholder}" autocomplete="off" maxlength="${id==='origin'?150:100}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itinerary-${id}-choices" ${errorId ? `aria-describedby="${errorId}"` : ''} ${options}></label>
+    ${errorId ? `<p id="${errorId}" class="itinerary-form-error" role="status"></p>` : ''}
     <ul role="listbox" aria-label="Suggesties voor ${label.toLowerCase()}" id="itinerary-${id}-choices" class="itinerary-suggestions" hidden></ul>
   </div>`;
 }
@@ -171,7 +173,6 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
             <button type="button" class="button" id="itinerary-back">Terug</button>
             <button type="submit" id="itinerary-build" class="button primary" disabled>Bereken route <span aria-hidden="true">→</span></button>
           </div>
-          <p id="itinerary-form-error" class="planner-hint itinerary-form-error" role="status"></p>
           <p id="planner-itinerary-status" class="planner-status" role="status"></p>
           <a id="itinerary-show-result" href="#planner-itinerary-result" hidden>Bekijk je route <span aria-hidden="true">↓</span></a>
           <noscript><p>De planner werkt met JavaScript. Je kunt wel de <a href="/steden/">stedenlijst</a> bekijken.</p></noscript>
