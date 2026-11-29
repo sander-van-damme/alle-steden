@@ -108,21 +108,54 @@ function renderServices(view) {
   renderFacilityCredits(view);
   const points=view.services?.items??[];
   if(!points.length){view.serviceSlot.replaceChildren();return;}
-  const details=el('details',null,'itinerary-band itinerary-details');
-  details.open=Boolean(view.serviceSlot.firstElementChild?.open); details.dataset.itineraryServices='';
+  let details=view.serviceSlot.firstElementChild;
+  if(!details){
+    details=el('details',null,'itinerary-band itinerary-details');
+    details.dataset.itineraryServices='';
+    details.append(el('summary'),el('ul',null,'itinerary-service-list'),el('p',null,'planner-hint'));
+    view.serviceSlot.append(details);
+  }
+  const [summary,list,hint]=details.children;
   const toilets=points.filter(p=>p.category==='toilet').length, repairs=points.filter(p=>p.category==='repair').length;
   const water=points.filter(p=>p.category==='water').length;
   const words=[toilets?toilets+' '+(toilets===1?'toilet':'toiletten'):'',repairs?repairs+' '+(repairs===1?'fietsvoorziening':'fietsvoorzieningen'):'',
     water?water+' '+(water===1?'drinkwaterpunt':'drinkwaterpunten'):''];
-  details.append(el('summary',words.filter(Boolean).join(' · ')+' langs de route'));
-  const list=el('ul',null,'itinerary-service-list');
-  for(const poi of points){
-    const row=el('li');
-    row.append(link(poi.name,poi.url),el('small','km '+fmt(poi.kmAlongRoute)+' · '+Math.round(poi.distanceToRouteKm*1000)+' m van de route'));
-    list.append(row);
+  const title=words.filter(Boolean).join(' · ')+' langs de route';
+  if(summary.textContent!==title)summary.textContent=title;
+  const prior=new Map([...list.children].map(row=>[row.dataset.facilityId,row]));
+  const active=list.contains(document.activeElement)?document.activeElement:null;
+  const rows=points.map(poi=>{
+    let row=prior.get(poi.id);
+    if(row)prior.delete(poi.id);
+    else{
+      row=el('li'); row.dataset.facilityId=poi.id;
+      row.append(link(poi.name,poi.url),el('small'));
+    }
+    const [anchor,description]=row.children;
+    if(anchor.textContent!==poi.name)anchor.textContent=poi.name;
+    if(anchor.getAttribute('href')!==poi.url)anchor.href=poi.url;
+    const label='km '+fmt(poi.kmAlongRoute)+' · '+Math.round(poi.distanceToRouteKm*1000)+' m van de route';
+    if(description.textContent!==label)description.textContent=label;
+    return row;
+  });
+  for(const row of prior.values())row.remove();
+  // Insert new rows around the current link, never moving the focused row.
+  const pinned=rows.findIndex(row=>active&&row.contains(active));
+  let next=pinned<0?null:rows[pinned];
+  for(let i=(pinned<0?rows.length:pinned)-1;i>=0;i--){
+    const row=rows[i];
+    if(row.parentNode!==list||row.nextSibling!==next)list.insertBefore(row,next);
+    next=row;
   }
-  details.append(list,el('p',water?'Toegang en werking kunnen verschillen.':'Opening en toegang kunnen verschillen.','planner-hint'));
-  view.serviceSlot.replaceChildren(details);
+  if(pinned>=0){
+    next=rows[pinned];
+    for(const row of rows.slice(pinned+1)){
+      if(row!==next.nextSibling)list.insertBefore(row,next.nextSibling);
+      next=row;
+    }
+  }else if(active)summary.focus({preventScroll:true});
+  const guidance=water?'Toegang en werking kunnen verschillen.':'Opening en toegang kunnen verschillen.';
+  if(hint.textContent!==guidance)hint.textContent=guidance;
 }
 function renderAvailability(view) {
   const missing=[];

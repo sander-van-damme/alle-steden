@@ -186,6 +186,8 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     const crossing = [[4.34615,50.84464],[4.34944,50.84652],[4.35235,50.84704],[4.35505,50.84649],[4.35839,50.84756]];
     const url = 'https://opendata.brussels.be/api/explore/v2.1/catalog/datasets/toilettes-urinoirs-publics-openbare-toiletten-urinoirs-vbx/records?**';
     let calls = 0, pumpCalls = 0, waterCalls = 0;
+    let deliverWater;
+    const lateWater=new Promise(resolve=>{ deliverWater=resolve; });
     await wirePage(page, {travel:({via})=>({length:24_000,
       ...((via[0][0]>4.3&&via[0][0]<4.4) && {points:[via[0],...crossing,via.at(-1)]})}),
       services:()=>({empty:true}),pois:()=>({empty:true})});
@@ -208,8 +210,9 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
           geometry:{type:'Point',coordinates:[4.355,50.8466]},
         }] }});
     });
-    await page.route('https://opendata.brussels.be/api/explore/v2.1/catalog/datasets/fontaines-d-eau-potable-gerees-par-la-ville-de-bruxelles/records?**',route=>{
+    await page.route('https://opendata.brussels.be/api/explore/v2.1/catalog/datasets/fontaines-d-eau-potable-gerees-par-la-ville-de-bruxelles/records?**',async route=>{
       waterCalls++;
+      await lateWater;
       assert.deepEqual([...new URL(route.request().url()).searchParams.keys()],['select','limit']);
       return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{total_count:1,results:[{
         id_opendata:'FTB_000112',municipality_nl:'Brussel',name_nl:'Watertappunt Grétry',status_nl:'actief',
@@ -236,10 +239,15 @@ await withPlanner(process.env.PLANNER_BRUSSELS_MAP_PORT ?? 4496, async (browser,
     assert.equal(waterCalls,0);
     await chooseDate(page,'2027-04-10');
     await build(page);
+    await services.getByText('1 toilet · 1 fietsvoorziening langs de route',{exact:true}).waitFor({timeout:25_000});
+    await activate(page,services.locator('summary'));
+    const pumpLink=services.getByRole('link',{name:'Fietspomp Noordstation'});
+    await pumpLink.focus();
+    deliverWater();
     await services.getByText(/1 drinkwaterpunt langs de route/).waitFor({timeout:25_000});
     await selected(page).locator('.route-pin-service-water').first().waitFor();
     await selected(page).getByText('T = toilet · F = fietshulp · W = drinkwater',{exact:true}).waitFor();
-    await activate(page,services.locator('summary'));
+    assert.ok(await pumpLink.evaluate(node=>node===document.activeElement));
     assert.ok(await services.getByRole('link',{name:'Watertappunt Grétry'}).isVisible());
     assert.equal(waterCalls,1);
     const credits=await page.locator('#planner-credits li:visible > a:first-child').allTextContents();

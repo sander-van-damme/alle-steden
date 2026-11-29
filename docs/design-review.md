@@ -35,3 +35,7 @@ De fout bij een ongeldige of dubbele stad stond eerder onder de formulierknoppen
 ### Planner: bediening tijdens het laden van stops
 
 Kaartsuggesties en stadsgemeenten verschijnen soms pas nadat iemand een pauze heeft toegevoegd. Werk dan de suggesties en kaartmarkeringen bij zonder de al gekozen stops en hun bediening opnieuw op te bouwen. Een vertraagde suggestie verplaatst geen toetsenbordfocus of gekozen duur.
+
+### Planner: open voorzieningen blijven bedienbaar
+
+De lijst krijgt toilet-, pomp- en drinkwatergegevens op verschillende momenten. Houd de uitklapper open en laat toetsenbordfocus op de gekozen link staan wanneer een bron later bijlaadt. Als de gekozen vermelding verdwijnt, gaat focus terug naar de samenvatting. Geen nieuw tekstblok of nieuwe bediening.
