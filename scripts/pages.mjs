@@ -138,7 +138,6 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
           <section class="itinerary-step itinerary-route-preferences" id="itinerary-step-two" aria-labelledby="itinerary-preferences-title" hidden>
             <h3 id="itinerary-preferences-title" tabindex="-1"><small>2/2</small> Je route</h3>
             <p class="itinerary-trip-summary" id="itinerary-trip-summary"></p>
-            <p class="planner-hint itinerary-coordinate-note" id="itinerary-coordinate-note" hidden>Voor fietsstukken van of naar het station krijgt BRouter je coördinaten. <a href="/privacy/">Privacy</a></p>
             <div class="itinerary-simple-grid">
               <div class="itinerary-when">
                 <label for="itinerary-date"><span class="itinerary-icon-label">${mobilityIcon('calendar')}Datum <small>optioneel</small></span>

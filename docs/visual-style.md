@@ -24,7 +24,11 @@ Eén richtafstand in kilometers. De planner zoekt rond de opgegeven afstand met 
 
 ## Bronvermeldingen
 
-Gebruik één compact blok ‘Bronnen’ onderaan elke bezoekerspagina die bronnen toont. Vermeld licenties en aanpassingen daar, met een komma tussen verschillende bronnen. Actielinks naar openingsuren, reservaties, kaarten en officiële waarschuwingen blijven waar je ze nodig hebt. De verplichte OpenStreetMap-credit blijft zichtbaar op routekaarten die de OpenStreetMap-tegels gebruiken.
+Gebruik één compact blok ‘Bronnen’ onderaan elke bezoekerspagina die bronnen toont. Hergebruik `sourceSection` en vermeld alleen voor die pagina relevante bronnen, alfabetisch, met komma’s en met de nodige licenties en aanpassingen. Zet gewone bron- en aanbiedervermeldingen niet opnieuw bij knoppen, invoervelden of resultaten. Actielinks naar openingsuren, reservaties, kaarten en officiële waarschuwingen blijven waar je ze nodig hebt. Wettelijk of contractueel verplichte credit bij specifieke inhoud blijft daar staan, bijvoorbeeld de OpenStreetMap-credit op een routekaart met die tegels.
+
+Uitleg over welke dienst persoonsgegevens verwerkt hoort op Privacy, niet tussen de routevelden. Houd een kort, naamloos bericht bij invoer als het nodig is om een gebruiker vooraf te informeren, zoals bij het doorsturen van getypte zoektekst voor adressuggesties. Laat de vrijwillige locatiekeuze en de toestemmingsvraag van de browser intact.
+
+Controleer bij wijzigingen ook een ingevulde planner, niet alleen het eerste scherm. De browsertest voor de startpagina controleert met locatie en datum op desktop en mobiel dat stap twee geen bron- of privacykopie bevat en dat er één compact blok met gesorteerde bronnen onder de planner staat.
 
 ## Ontwerpcontrole
 

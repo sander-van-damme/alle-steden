@@ -32,7 +32,6 @@ export function bindItineraryEditor(form, { cities, startSlug, initialDate='', o
     toggleEnd.setAttribute('aria-expanded',String(!end.disabled));
     toggleEnd.innerHTML=showEnd ? 'Eindstad weghalen' : '<span aria-hidden="true">+</span> Eindstad toevoegen';
     enabled(departure,!!date.value&&mode()==='cycle'&&!!origin.value.trim(),true);
-    find('itinerary-coordinate-note').hidden=departure.disabled || !(point?.privatePoint || parseDepartureAddress(origin.value.trim()));
     find('itinerary-scheduled-only').disabled=!date.value;
     find('itinerary-trip-summary').textContent=[origin.value.trim(),mobilityFor(mode()).label].filter(Boolean).join(' · ');
   }

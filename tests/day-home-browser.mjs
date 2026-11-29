@@ -89,6 +89,22 @@ await withPlanner(4219,async(browser,origin)=>{
     assert.ok(await page.locator('#itinerary-departure').isVisible());
     await build(page);
     await selected(page).waitFor({timeout:45000});
+    const stepTwo=page.locator('#itinerary-step-two');
+    assert.equal(await stepTwo.locator('a').count(),0,'route inputs do not carry source or privacy links');
+    assert.doesNotMatch(await stepTwo.textContent(),/BRouter|OpenStreetMap|iRail|coördinaten|Privacy/u);
+    assert.equal(await page.locator('#itinerary-coordinate-note').count(),0);
+    const credits=page.getByRole('region',{name:'Bronnen',exact:true});
+    assert.equal(await credits.count(),1);
+    assert.equal(await credits.getByRole('link',{name:'BRouter',exact:true}).count(),1);
+    const creditLayout=await page.locator('#planner-credits').evaluate(list=>{
+      const rows=[...list.querySelectorAll('li:not([hidden])')];
+      return {labels:rows.map(row=>row.querySelector('a').textContent),
+        separators:rows.map(row=>row.querySelector('[data-credit-separator]').textContent),
+        afterPlanner:Boolean(document.querySelector('#planner-itinerary').compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING)};
+    });
+    assert.ok(creditLayout.afterPlanner);
+    assert.deepEqual(creditLayout.labels,[...creditLayout.labels].sort((a,b)=>a.localeCompare(b,'nl-BE')));
+    assert.deepEqual(creditLayout.separators,creditLayout.labels.map((_,i)=>i===creditLayout.labels.length-1?'':', '));
     assert.equal(addresses.length,before);
     assert.deepEqual(calls.errors,[]);
     await page.getByRole('navigation',{name:'Hoofdnavigatie'}).getByRole('link',{name:'Steden'}).click();
