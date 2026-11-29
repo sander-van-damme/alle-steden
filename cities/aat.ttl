@@ -2,6 +2,7 @@
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix wd: <http://www.wikidata.org/entity/> .
 @prefix wdt: <http://www.wikidata.org/prop/direct/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <> a schema:Dataset ;
     schema:about wd:Q95096 ;
@@ -32,3 +33,17 @@ wd:Q95096 a schema:City ;
     ] ;
     schema:url <https://territoire.wallonie.be/fr/liendoc/BC_PAT/51004-CLT-0001-01> ;
     dcterms:source <https://territoire.wallonie.be/fr/liendoc/BC_PAT/51004-CLT-0001-01> .
+
+<#gratis-museumzondagen-winter-2026> a schema:Event ;
+    schema:name "Gratis museumzondag in Aat"@nl ;
+    schema:genre "Museumprogramma"@nl ;
+    schema:description "Gratis toegang tot het Maison des Géants (rue de Pintamont 18) en het Espace gallo-romain (rue de Nazareth 2)."@nl ;
+    schema:location wd:Q95096 ;
+    schema:startDate "2026-12-06"^^xsd:date ;
+    schema:endDate "2027-01-03"^^xsd:date ;
+    schema:subEvent
+        [ a schema:Event ; schema:startDate "2026-12-06T14:00:00+01:00"^^xsd:dateTime ; schema:endDate "2026-12-06T18:00:00+01:00"^^xsd:dateTime ],
+        [ a schema:Event ; schema:startDate "2027-01-03"^^xsd:date ] ;
+    schema:isAccessibleForFree true ;
+    schema:url <https://visitath.be/feeries-de-noel/> ;
+    dcterms:source <https://visitath.be/feeries-de-noel/>, <https://visitath.be/agenda/1e-dimanche-du-mois-decembre/> .

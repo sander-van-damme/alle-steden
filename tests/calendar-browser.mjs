@@ -257,6 +257,24 @@ try {
       assert.equal(await match.count(), 0);
     }
   }
+  // The organizer confirms two dates; only the December times are recorded.
+  for (const [month, date, next, label] of [
+    ['2026-12','06','07',/14:00–18:00/u],
+    ['2027-01','03','04',/Bekijk de openingsuren bij de organisator/u],
+  ]) {
+    await desktop.goto(origin + '/kalender/?stad=aat&maand=' + month);
+    await loaded(desktop);
+    await desktop.locator('[data-day="' + month + '-' + date + '"]').click();
+    const link = desktop.getByRole('link', { name: 'Gratis museumzondag in Aat', exact: true });
+    const item = desktop.locator('.calendar-event').filter({ has: link });
+    assert.equal(await link.count(), 1);
+    assert.match(await item.innerText(), label);
+    assert.match(await item.innerText(), /Maison des Géants.*Espace gallo-romain/u);
+    assert.equal(await link.getAttribute('href'), 'https://visitath.be/feeries-de-noel/');
+    await desktop.locator('[data-day="' + month + '-' + next + '"]').click();
+    assert.equal(await link.count(), 0);
+  }
+
   // Exact winter programme hours, separate from the umbrella festival entry.
   await desktop.goto(origin + '/kalender/?stad=antwerpen&maand=2026-12');
   await loaded(desktop);
@@ -338,6 +356,8 @@ try {
     .filter(({ id }) => /mons-en-lumieres-2027|unesco-express-2027|laetare-2027|cwarme-2027/u.test(id)).length, 0);
 
   const museumCatalogue = await (await desktop.request.get(origin + '/calendar-data.json')).json();
+  assert.ok(!plannerCatalogue.find(({slug})=>slug==='aat').events
+    .some(({id})=>id.endsWith('#gratis-museumzondagen-winter-2026')));
   const museumDays = museumCatalogue.events.filter(({ id }) => id.includes('museumzondag-2027-'));
   assert.equal(museumDays.length, 12);
   assert.equal(new Set(museumDays.map(({ city }) => city)).size, 9);
