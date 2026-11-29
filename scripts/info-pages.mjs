@@ -91,19 +91,21 @@ export function aboutPage(layout) {
       <p class="info-note">Een link naar een agenda betekent niet altijd dat we de agenda zelf importeren. De gebruiksvoorwaarden van de bron gelden voor verder hergebruik.</p>`);
 }
 
-export function privacyPage(layout) {
+export function privacyPage(layout, { githubPages = false } = {}) {
   return page(layout, 'privacy', 'Privacy', '', `
     <section><h2>Wat wordt er over jou verzameld?</h2>
       <ul class="info-sources">
         <li><strong>Geen account. Locatie is optioneel.</strong> Je browser vraagt alleen toestemming als je in de planner ‘Gebruik mijn huidige locatie’ of in de kalender ‘Dichtstbij’ kiest. Je kunt in de planner ook een stad of adres kiezen.</li>
-        <li><strong>Je webverzoek.</strong> Cloudflare Pages ontvangt je IP-adres en de opgevraagde pagina om de site te tonen en te beveiligen. Zie het ${link('privacybeleid van Cloudflare', cloudflare)}.</li>
+        <li><strong>Je webverzoek.</strong> ${githubPages
+          ? 'GitHub Pages ontvangt je IP-adres en de opgevraagde pagina om de site te tonen. Zie de ' + link('privacyverklaring van GitHub', 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement')
+          : 'Cloudflare Pages ontvangt je IP-adres en de opgevraagde pagina om de site te tonen en te beveiligen. Zie het ' + link('privacybeleid van Cloudflare', cloudflare)}.</li>
         <li><strong>Laadtijden en paginagegevens.</strong> Waar Web Analytics actief meet, ontvangt Cloudflare metingen zoals laadtijd, het webadres, de eventuele verwijzende pagina en een code per paginabezoek. Volgens ${link('Cloudflare', rum)} gebruikt het meetscript geen cookies of browseropslag. Cloudflare ontvangt ook je IP-adres bij het versturen van die meting, maar zegt het daarvoor niet te bewaren. Dat staat los van gewone webverzoeken.</li>
       </ul>
     </section>
     <section><h2>Wie krijgt gegevens als je iets opzoekt?</h2>
       <ul class="info-sources">
         <li><strong>Rechtstreeks.</strong> Aanbieders van <a href="/over/">informatie over steden, de kalender en kaarten</a> zien bij een aanvraag je IP-adres en wat je opvraagt, zoals een stad, periode of kaartgedeelte.</li>
-        <li><strong>Via deze site.</strong> Cloudflare haalt onder meer gegevens op bij Toerisme Vlaanderen, OpenAgenda, Visit Zuid-Limburg, FOSDEM, het Huis van de Europese geschiedenis en Visit Diest. Dat geldt ook voor de controle van ondersteunde links. De site neemt je IP-adres en cookies niet over uit je browserverzoek. Welke technische gegevens Cloudflare zelf meestuurt, is niet bevestigd.</li>
+        ${githubPages ? '' : `<li><strong>Via deze site.</strong> Cloudflare haalt onder meer gegevens op bij Toerisme Vlaanderen, OpenAgenda, Visit Zuid-Limburg, FOSDEM, het Huis van de Europese geschiedenis en Visit Diest. Dat geldt ook voor de controle van ondersteunde links. De site neemt je IP-adres en cookies niet over uit je browserverzoek. Welke technische gegevens Cloudflare zelf meestuurt, is niet bevestigd.</li>`}
         <li><strong>Kalender sorteren op afstand.</strong> Je browser berekent in vogelvlucht de afstand tot elk stadscentrum. De kalender stuurt je locatie niet door en bewaart ze niet na het herladen.</li>
         <li><strong>Stadsfoto’s.</strong> Staat er een foto van Wikimedia Commons op een stadspagina, dan vraagt je browser die rechtstreeks op bij Wikimedia. Wikimedia ontvangt je IP-adres en het opgevraagde beeld.</li>
         <li><strong>Via een link.</strong> Ga je naar een organisator of andere site, dan geldt daar het eigen privacybeleid.</li>
@@ -117,7 +119,7 @@ export function privacyPage(layout) {
         <li>Bij een rit door de gemeente Stad Brussel vraagt je browser de openbare toilettenlijst rechtstreeks bij Stad Brussel op, en buiten de winterstop ook de lijst met drinkwaterpunten. De aanbieder ziet je IP-adres, maar krijgt geen routepunten, datum of cookies van de site. Je browser zoekt lokaal welke voorzieningen dicht bij de route liggen.</li>
         <li>Bij een rit door het Brussels Hoofdstedelijk Gewest haalt je browser de openbare pompenlijst op bij Brussel Mobiliteit. De aanbieder ziet je IP-adres, maar krijgt geen routepunten, datum of cookies van de site.</li>
         <li>De planner kiest nabije stations in je browser. Als je een vertrekplaats en datum invult en een fietsrit berekent, kan je browser treinuren bij iRail opvragen. iRail krijgt je IP-adres, de stations, de datum en het vroegste vertrekuur. Je adres en routecoördinaten worden niet meegestuurd naar iRail. Voor fietsritten naar stations krijgt BRouter wel de coördinaten van die routepunten.</li>
-        <li>Cloudflare vraagt voor RAVeL alleen de algemene meldingenlijst op. Je browser vergelijkt die lokaal met je route en datum, bepaalt de doorkruiste stadsgemeenten en maakt het GPX-bestand.</li>
+        ${githubPages ? '' : `<li>Cloudflare vraagt voor RAVeL alleen de algemene meldingenlijst op. Je browser vergelijkt die lokaal met je route en datum, bepaalt de doorkruiste stadsgemeenten en maakt het GPX-bestand.</li>`}
       </ul>
     </section>
     <section><h2>Wat blijft in je browser?</h2>
@@ -129,9 +131,9 @@ export function privacyPage(layout) {
     </section>
     <section><h2>Logs en statistieken</h2>
       <ul class="info-sources">
-        <li>Cloudflare bewaart de standaard ${link('live logs van Pages Functions', 'https://developers.cloudflare.com/pages/functions/debugging-and-logging/#limits')} niet.</li>
-        <li>Optionele opslag van verkeers- en beveiligingslogs en export via Logpush staan voor deze site uit.</li>
-        <li>Los daarvan houdt Cloudflare ${link('standaardstatistieken over webverzoeken en beveiliging', 'https://developers.cloudflare.com/changelog/post/2026-10-02-30-days-analytics-on-every-plan/')} bij. Welke gegevens voor deze site beschikbaar zijn en hoelang, is niet bevestigd.</li>
+        ${githubPages ? '' : `<li>Cloudflare bewaart de standaard ${link('live logs van Pages Functions', 'https://developers.cloudflare.com/pages/functions/debugging-and-logging/#limits')} niet.</li>`}
+        ${githubPages ? '' : `<li>Optionele opslag van verkeers- en beveiligingslogs en export via Logpush staan voor deze site uit.</li>`}
+        ${githubPages ? '' : `<li>Los daarvan houdt Cloudflare ${link('standaardstatistieken over webverzoeken en beveiliging', 'https://developers.cloudflare.com/changelog/post/2026-10-02-30-days-analytics-on-every-plan/')} bij. Welke gegevens voor deze site beschikbaar zijn en hoelang, is niet bevestigd.</li>`}
         <li>Volgens Cloudflare zijn samengevatte cijfers in ${link('Web Analytics', 'https://developers.cloudflare.com/web-analytics/faq/#what-is-the-period-of-time-i-can-access-data-in-web-analytics')} voor de afgelopen zes maanden raadpleegbaar. Dat is geen bewaartermijn voor ruwe meetgegevens.</li>
       </ul>
     </section>

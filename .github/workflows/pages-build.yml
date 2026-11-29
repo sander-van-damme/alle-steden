@@ -1,12 +1,9 @@
-name: GitHub Pages preview
+name: GitHub Pages
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - .github/workflows/pages-build.yml
-      - tests/pages-browser.mjs
 
 permissions:
   contents: read
@@ -18,19 +15,41 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      mode: ${{ steps.target.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - id: target
+        name: Check configured domain and select artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(bash scripts/github-pages-mode.sh)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run build:pages
+      - name: Build static site
+        env:
+          MODE: ${{ steps.target.outputs.mode }}
+        run: |
+          if [ "$MODE" = custom ]; then
+            npm run build:pages:custom
+          else
+            npm run build:pages
+          fi
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/pages-browser.mjs
+        env:
+          PAGES_CUSTOM_DOMAIN: ${{ steps.target.outputs.mode == 'custom' && '1' || '0' }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist-pages
@@ -42,24 +61,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Require the separate github.io project address
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fail closed if Pages settings changed while building
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILT_MODE: ${{ needs.build.outputs.mode }}
         run: |
-          if ! curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages" -o "$RUNNER_TEMP/pages-site.json"; then
-            echo "::error::Cannot verify the GitHub Pages settings. Enable the GitHub Actions source before retrying."
-            exit 1
-          fi
-          if ! jq -e '(.cname // "") == "" and .build_type == "workflow" and (.html_url | sub("/$"; "")) == "https://sander-van-damme.github.io/alle-steden"' \
-            "$RUNNER_TEMP/pages-site.json" >/dev/null; then
-            echo "::error::The GitHub Pages site is not configured as a standalone github.io preview. No deployment was made."
+          actual=$(bash scripts/github-pages-mode.sh)
+          if [ "$actual" != "$BUILT_MODE" ]; then
+            echo "::error::The Pages domain changed while building. Start a new run."
             exit 1
           fi
       - id: deployment

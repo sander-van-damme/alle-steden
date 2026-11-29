@@ -31,11 +31,11 @@ Importeer deze GitHub-repository als Pages-project via **Workers & Pages** en ge
 
 De build heeft geen API-sleutels nodig. Zie de [Cloudflare-handleiding voor Git-integratie](https://developers.cloudflare.com/pages/get-started/git-integration/).
 
-## GitHub Pages: statische proefversie
+## GitHub Pages
 
-De [GitHub Pages-workflow](.github/workflows/pages-build.yml) bouwt met `npm run build:pages` naar `dist-pages/`, test de site op `/alle-steden/` en publiceert vanaf `main` op [sander-van-damme.github.io/alle-steden/](https://sander-van-damme.github.io/alle-steden/). Selecteer eenmalig **Settings → Pages → Source → GitHub Actions**. De workflow publiceert alleen als de repository geen aangepaste Pages-domeinnaam heeft en het projectadres hierboven overeenkomt. Start daarna een nieuwe momentopname via **Actions → GitHub Pages preview → Run workflow**; wijzigen van het workflowbestand of de bijbehorende browsertest op `main` start de build ook. Het artefact `github-pages` blijft drie dagen beschikbaar.
+Selecteer **Settings → Pages → Source → GitHub Actions**. De [workflow](.github/workflows/pages-build.yml) draait bij een push naar `main` of via **Actions → GitHub Pages → Run workflow**. Met `allesteden.bysander.net` als aangepast domein gebruikt hij `npm run build:pages:custom` en serveert hij de pagina’s en bestanden vanaf de root. Zonder aangepast domein en met het verwachte github.io-projectadres gebruikt hij `npm run build:pages` voor de proefversie onder `/alle-steden/`. Beide bouwen naar `dist-pages/`. De workflow weigert andere domeinen en controleert vlak voor publicatie opnieuw of de instellingen nog bij het artefact passen.
 
-De proefversie gebruikt dezelfde stadsbestanden, houdt links en assets onder `/alle-steden/` en vermeldt dat diensten via `/api/` niet beschikbaar zijn. Rechtstreekse openbare bronnen en de fietsrouter kunnen nog werken. Links gaan rechtstreeks naar hun oorsprong; RAVeL zonder bronresultaat geldt niet als gecontroleerd. De proefversie vraagt niet om indexering en verwijst naar de bijbehorende pagina op de volledige site. Het productieadres `allesteden.bysander.net` en `npm run build` blijven op Cloudflare Pages.
+GitHub Pages levert alleen de statische site. De onderdelen waarvoor een eigen `/api/` nodig is, blijven op die host uitgeschakeld totdat de afzonderlijke Cloudflare Worker vanuit de browser is gekoppeld. Rechtstreeks bereikbare externe bronnen blijven werken.
 
 ## Losse Cloudflare Worker voor de API voorbereiden
 

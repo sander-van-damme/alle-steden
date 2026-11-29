@@ -7,11 +7,12 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { activate, build, desktop, downloadGpx, loc, openAdvanced, phone, selected, wirePage, withPlanner, chooseEnd, chooseDate, setTarget, proceed, back } from './planner-browser-support.mjs';
 
-const prefix = '/alle-steden';
+const customDomain = process.env.PAGES_CUSTOM_DOMAIN === '1';
+const prefix = customDomain ? '' : '/alle-steden';
 const port = Number(process.env.GITHUB_PAGES_TEST_PORT ?? 4181);
 const local = 'http://127.0.0.1:' + port;
 const mount = await mkdtemp(resolve(tmpdir(), 'alle-steden-pages-'));
-await symlink(resolve('dist-pages'), resolve(mount, 'alle-steden'), 'dir');
+if (!customDomain) await symlink(resolve('dist-pages'), resolve(mount, 'alle-steden'), 'dir');
 const status = (path) => new Promise((resolve) => {
   const req = request(local + path, { method: 'HEAD' }, (response) => {
     response.resume();
@@ -20,7 +21,7 @@ const status = (path) => new Promise((resolve) => {
   req.once('error', () => resolve(0));
   req.end();
 });
-const staticServer = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', mount], { stdio: 'ignore' });
+const staticServer = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', customDomain ? resolve('dist-pages') : mount], { stdio: 'ignore' });
 try {
   for (let attempt = 0; ; attempt++) {
     if (await status(prefix + '/') === 200) break;
@@ -39,9 +40,18 @@ try {
       const calls = await wirePage(page, { travel: () => ({ length: 21_463 }), services: () => ({ empty: true }) });
       const response = await page.goto(local + prefix + '/');
       assert.equal(response.status(), 200);
-      assert.match(await page.locator('.pages-preview').innerText(), /Niet alle live gegevens en controles zijn beschikbaar/u);
-      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://allesteden.bysander.net/');
-      assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex');
+      if (customDomain) {
+        assert.equal(await page.locator('.pages-preview, meta[name=robots]').count(), 0);
+        const stylesheet = await page.locator('link[rel=stylesheet][href^="/assets/"]').first().getAttribute('href');
+        assert.equal(await status(stylesheet), 200);
+        assert.equal(await status('/alle-steden' + stylesheet), 404);
+        const privacy = await page.request.get(local + '/privacy/');
+        assert.match(await privacy.text(), /GitHub Pages ontvangt je IP-adres/);
+      } else {
+        assert.match(await page.locator('.pages-preview').innerText(), /Niet alle live gegevens en controles zijn beschikbaar/u);
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://allesteden.bysander.net/');
+        assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex');
+      }
       await page.getByRole('heading',{name:'Plan je route'}).waitFor();
       await activate(page,page.getByRole('link',{name:'Bekijk alle steden'}));
       await page.waitForURL(local + prefix + '/steden/');
@@ -52,7 +62,7 @@ try {
       await activate(page, card);
       await page.waitForURL(local + prefix + '/steden/aat/');
       assert.equal(new URL(page.url()).pathname, prefix + '/steden/aat/');
-      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://allesteden.bysander.net/steden/aat/');
+      if (!customDomain) assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://allesteden.bysander.net/steden/aat/');
 
       const verified = page.locator('a[data-link-source=static][data-link-id]').first();
       const external = await verified.getAttribute('href');
@@ -91,7 +101,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), layout.viewport.width);
 
       const localPaths = requests.filter(({ origin }) => origin === local).map(({ pathname }) => pathname);
-      assert.ok(localPaths.every((path) => path.startsWith(prefix + '/')), localPaths.join(', '));
+      assert.ok(localPaths.every((path) => customDomain ? !path.startsWith('/alle-steden/') && !path.startsWith('/api/') : path.startsWith(prefix + '/')), localPaths.join(', '));
       assert.ok(localPaths.includes(prefix + '/assets/city-municipal-boundaries.json'));
       assert.ok(localPaths.includes(prefix + '/calendar-data.json') && localPaths.includes(prefix + '/planner-data.json'));
       assert.equal(calls.notices.length, 0);
@@ -100,7 +110,7 @@ try {
       await page.close();
     }
   });
-  console.log('Static GitHub Pages project prefix: homepage, city, external links, calendar, routed GPX and no local API requests (desktop/mobile).');
+  console.log('Static GitHub Pages: homepage, city, external links, calendar, routed GPX and no local API requests (desktop/mobile).');
 } finally {
   staticServer.kill();
   await rm(mount, { recursive: true, force: true });

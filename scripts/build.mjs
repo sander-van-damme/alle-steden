@@ -13,10 +13,12 @@ import { weeklyEventSessions } from './weekly-event-schedule.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = resolve(root, 'cities');
-const githubPages = process.argv[2] === '--github-pages';
+const mode = process.argv[2];
+const pagesPreview = mode === '--github-pages';
+const githubPages = pagesPreview || mode === '--github-pages-custom';
 if (process.argv.length !== (githubPages ? 3 : 2)) throw new Error('Onbekende bouwoptie.');
 const output = resolve(root, githubPages ? 'dist-pages' : 'dist');
-const pagesPrefix = '/alle-steden';
+const pagesPrefix = pagesPreview ? '/alle-steden' : '';
 const productionOrigin = 'https://allesteden.bysander.net';
 const schema = 'https://schema.org/';
 const rdfType = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
@@ -228,8 +230,10 @@ const assets = await Promise.all(assetNames.map(async (name) => {
   if (!githubPages || name !== 'site-paths.js') return [name, data];
   const source = data.toString('utf8');
   const marker = "const siteBasePath = '';";
-  if (!source.includes(marker)) throw new Error('Basispad voor GitHub Pages ontbreekt.');
-  const configured = source.replace(marker, 'const siteBasePath = ' + JSON.stringify(pagesPrefix) + ';');
+  const apiMarker = 'const hasSiteApi = true;';
+  if (!source.includes(marker) || !source.includes(apiMarker)) throw new Error('Configuratie voor GitHub Pages ontbreekt.');
+  const configured = source.replace(marker, 'const siteBasePath = ' + JSON.stringify(pagesPrefix) + ';')
+    .replace(apiMarker, 'const hasSiteApi = false;');
   await writeFile(resolve(output, 'assets', name), configured);
   return [name, configured];
 }));
@@ -243,7 +247,7 @@ const withAssets = (html) => html.replace(/((?:src|href)=")\/assets\/([a-z0-9._-
 
 function pageHtml(html, canonicalPath) {
   const versioned = withAssets(html);
-  if (!githubPages) return versioned;
+  if (!pagesPreview) return versioned;
   const prefixLinks = versioned.replace(/(\s(?:src|href)=")\/(?!\/)/g, '$1' + pagesPrefix + '/');
   const canonicalUrl = canonicalPath && productionOrigin + canonicalPath;
   const previewInfo = canonicalPath === '/privacy/'
@@ -340,7 +344,7 @@ await Promise.all([
   writePage('planner', plannerPage(plannerCities)),
   writePage('kalender', calendarPage(calendarCatalog)),
   writePage('over', aboutPage(layout)),
-  writePage('privacy', privacyPage(layout)),
+  writePage('privacy', privacyPage(layout, { githubPages })),
   writePage('gebruiksvoorwaarden', termsPage(layout)),
   writeFile(resolve(output, 'calendar-data.json'), JSON.stringify(calendarCatalog)),
   writeFile(resolve(output, 'link-check-data.json'), JSON.stringify(linkCatalog)),

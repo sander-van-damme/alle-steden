@@ -1,6 +1,6 @@
-// The GitHub Pages build replaces only this prefix in its output.
+// The GitHub Pages build configures its static mount and API availability.
 export const siteBasePath = '';
-export const hasSiteApi = siteBasePath === '';
+export const hasSiteApi = true;
 export const sitePath = (path) => siteBasePath + path;
 
 export function unavailableSiteApi(url, location = globalThis.location) {
