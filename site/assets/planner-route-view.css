@@ -1,12 +1,12 @@
 .route-view {
-  --route-ink: #202c26;
-  --route-pine: #244739;
-  --route-brick: #9b3c2c;
-  --route-map-outbound: #a02925;
+  --route-ink: var(--ink, #202c26);
+  --route-pine: var(--accent, #244739);
+  --route-brick: var(--focus, #9b3c2c);
+  --route-map-outbound: var(--signal, #a02925);
   --route-map-return: #25292c;
-  --route-rule: #c9cec1;
+  --route-rule: var(--line, #c9cec1);
   --route-paper: #fff;
-  --route-muted: #4b5a50;
+  --route-muted: var(--muted, #4b5a50);
   display: grid; gap: .72rem; min-width: 0;
 }
 .route-view-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
@@ -29,12 +29,14 @@
 .route-pin-leader { stroke: var(--route-pine); stroke-width: 1.5; pointer-events: none; }
 .route-pin-leader[hidden] { display: none; }
 .route-pin circle { fill: var(--route-pine); stroke: #fff; stroke-width: 2.5; }
-.route-pin-city:is([data-route-marker="A"], [data-route-marker="B"], [data-route-marker="S"]) circle { fill: var(--route-map-outbound); }
+.route-pin-city:is([data-route-marker="B"], [data-route-marker="S"]) circle { fill: var(--route-map-outbound); }
+.route-pin-city[data-route-marker="A"] circle { fill: var(--route-paper); stroke: var(--route-map-outbound); }
 .route-pin-poi circle { fill: #714820; }
 .route-pin-landmark circle { fill: #754026; }
 .route-map-stop-landmark button { color: #754026; }
 .route-pin-selected circle, .route-pin-active circle { fill: var(--route-brick); stroke-width: 3; }
 .route-pin text { fill: #fff; font: 700 10px system-ui, sans-serif; }
+.route-pin-city[data-route-marker="A"] text { fill: var(--route-map-outbound); }
 .route-map-controls { position: absolute; top: .55rem; left: .55rem; display: flex; align-items: center; flex-wrap: wrap; gap: .26rem; }
 .route-map-controls button, .route-map-marker-list button { border: 1px solid #829284; background: var(--route-paper); color: var(--route-pine); min-height: 2.1rem; border-radius: 3px; cursor: pointer; font: 700 .82rem system-ui, sans-serif; }
 .route-map-controls button { min-width: 2rem; padding: .25rem .52rem; }

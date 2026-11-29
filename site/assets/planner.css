@@ -3,8 +3,8 @@
 .planner {
   --planner-wash: #eeeef0;
   --planner-card: #fff;
-  --planner-rule: #d8d9d9;
-  --planner-focus: #a02925;
+  --planner-rule: var(--line);
+  --planner-focus: var(--signal);
   --map-water: #efeee5;
   --map-land: #d9e2d5;
   --map-selected: #b5c9ae;
@@ -545,14 +545,14 @@
 }
 
 
-.planner-featured { margin-top:clamp(2rem,5vw,4rem); padding:clamp(.75rem,2.7vw,1.65rem); padding-bottom:.4rem; background:#e2eadb; border-top:2px solid #7d8b79; }
+.planner-featured { margin-top:clamp(2rem,5vw,4rem); padding:clamp(.75rem,2.7vw,1.65rem); padding-bottom:.4rem; background:var(--brand-surface); border-top:2px solid var(--control-edge); }
 .planner-featured > h2 { font-size:clamp(1.65rem,3.5vw,2.5rem); margin:0; }
 .planner-featured-more { display:inline-flex; margin-top:.35rem; min-height:2.75rem; align-items:center; gap:.45rem; font-size:.88rem; font-weight:650; }
 .planner-featured-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:.65rem 0 0; padding:0; list-style:none; gap:1.2rem .95rem; }
 .planner-featured-list a { display:block; min-height:2.75rem; height:100%; padding-bottom:.65rem; color:var(--ink); border-bottom:1px solid var(--line); text-decoration:none; }
-.featured-city-map { display:block; width:100%; height:auto; aspect-ratio:216 / 90; margin-bottom:.45rem; background:#f6f8f1; }
+.featured-city-map { display:block; width:100%; height:auto; aspect-ratio:216 / 90; margin-bottom:.45rem; background:var(--paper); }
 .featured-city-grid { stroke:#d4dbcf; stroke-width:1; }
-.featured-city-outline { fill:#e0e3e3; stroke:#51565a; stroke-width:1.25; stroke-linejoin:round; }
+.featured-city-outline { fill:var(--soft); stroke:var(--control-edge); stroke-width:1.25; stroke-linejoin:round; }
 .featured-city-centre { fill:var(--signal); stroke:var(--white); stroke-width:1.4; }
 .featured-city-name { display:block; font-family:var(--display); font-size:clamp(1.28rem,2.2vw,1.6rem); line-height:1.15; text-decoration:underline; text-decoration-thickness:.06em; text-underline-offset:.13em; }
 .planner-featured-list a:is(:hover,:focus-visible) .featured-city-name { text-decoration-color:var(--signal); text-decoration-thickness:.095em; }
@@ -572,7 +572,12 @@
 
 .itinerary-journey-stops { padding-inline-start:1.1rem; margin:.2rem 0; font-size:.83rem; color:var(--muted); }
 
-.itinerary-rail-badge { color:var(--signal); font-size:.77em; border-bottom:1px solid currentColor; }
+.itinerary-rail-badge {
+  display:inline-grid; place-items:center; inline-size:1.45em; block-size:1.45em;
+  border:1px solid var(--signal); border-radius:50%; color:var(--signal);
+  font-size:.81em; line-height:1;
+}
+.itinerary-rail-badge[data-endpoint="B"] { background:var(--signal); color:var(--white); }
 
 .itinerary-mobility-fields { display:grid; gap: .7rem 1.2rem; margin-bottom: 1.25rem; }
 .itinerary-mobility-fields .itinerary-day-fields { margin:0; }
@@ -705,3 +710,18 @@
 .itinerary-city-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem}
 .itinerary-city-entry #visit-add{margin-top:1.5rem}
 @media(max-width:21rem){.itinerary-city-entry{grid-template-columns:minmax(0,1fr)}.itinerary-city-entry #visit-add{margin-top:0;justify-self:start}}
+
+/* The form is a sequence, not a pile of panels. A single opening node leads in. */
+#planner-itinerary-form { position:relative; }
+#planner-itinerary-form::before {
+  content:''; position:absolute; inset-block-start:-.28rem; inset-inline-start:0;
+  width:.6rem; height:.6rem; border:2px solid var(--signal); border-radius:50%;
+  background:var(--paper);
+}
+#itinerary-step-two { margin-block-start:clamp(1rem,2.4vw,1.65rem); }
+.itinerary-mode input:checked + span { background:var(--brand-surface); }
+.itinerary-rail-timeline > li:last-child::before { background:var(--signal); }
+.itinerary-rail-time, .itinerary-rail-step span { color:var(--ink); }
+@media (forced-colors: active) {
+  .itinerary-rail-badge[data-endpoint="B"] { border-width:2px; }
+}

@@ -31,3 +31,9 @@ Gebruik één compact blok ‘Bronnen’ onderaan elke bezoekerspagina die bronn
 Controleer nieuwe bezoekersinterface tegen de [De-slop-index](de-slop-no-nos.md). Leg beslissingen en hertests vast bij de [uitvoeringscontrole](design-review.md), ook als een audit een oude opname gebruikte of een voorstel niet bij de taak past.
 
 Scheidslijnen mogen subtiel zijn, maar randen die een bedienbaar veld herkenbaar maken gebruiken de donkerdere controlekleur. Schrap geen zichtbare gebruikersfeedback alleen omdat een patroon in abstracto op de checklist staat.
+
+## Merknaad: vertrek en aankomst
+
+Uit het merkonderzoek van 29 november 2026 (279 unieke sites, 41 verdiepingen) kiezen we de herkenbare Bocht boven een losse toeristische of treinidentiteit. Het open vertrekpunt en het gevulde eindpunt krijgen dezelfde betekenis in het woordmerk en in de dagstrook. Een getekende route gebruikt altijd de echte geometrie. Eén klein plaatsdetail mag de stadsfiche onderscheiden: een echte foto als die beschikbaar is, anders de bestaande kaart en de stadsbeschrijving. Geen verzonnen beeld of markering. Informatie blijft op de plek waar iemand handelt.
+
+De minerale groentint is het algemene oppervlak. Een lichter oppervlak onderscheidt header, dagkalender en stadsportretten; wit blijft bij invoervelden. Inkt draagt gewone tekst en handelingen; rood wijst de actieve route, geplande dag en focus aan. Iedere selectie krijgt ook een tekstuele of vormelijke aanduiding. Houd het gemeenschappelijke woordmerk identiek op alle pagina's en maak één kleine variant voor het tabbladicoon.

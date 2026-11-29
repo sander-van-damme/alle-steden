@@ -47,3 +47,7 @@ Een verse De-slop-schermafbeelding van het resultaat van een rit van 29,1 km van
 ### Planner: bezoeksteden verplaatsen
 
 [Komoot](https://support.komoot.com/hc/en-us/articles/10206792140826-Plan-routes-in-the-app) maakt de sleepgreep onderdeel van iedere routepositie. Hier blijft A/B de volgorde aangeven, met één greep en één verwijdericoon per rij. Touch verbergt de pijltjes; een tik op de greep laat de nieuwe positie rechtstreeks kiezen. Dat is ook de [niet-slepende bediening](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) voor toetsenbord en touch. Slepen gebeurt alleen via de greep zodat de rest van de lijst kan scrollen. De plaats verandert pas bij loslaten, niet bij een geannuleerd gebaar.
+
+### Bocht als sitebrede identiteit
+
+Na vergelijking van routeproducten, plaatsmerken en bewegwijzering blijft Bocht het hoofdmerk. Gebruik een vaste asymmetrische knik met een open en een gevuld eindpunt, op het tabblad en naast de naam. Geen verzonnen merkroute in de kaart. Een gedeeld mineraalgroen oppervlak, inkt, randkleur en rode selectie verbinden Planner en resultaat, Steden, Kalender, stadsfiches en leesbare informatiepagina's. De kalender houdt buitenmaanddagen en weekenden zichtbaar subtiel apart; de gekozen datum houdt een zichtbare eigen rand. De stadslaag behoudt zijn echte geografische vormen en fotografie. Op telefoon en desktop checken we de echte taken, contrast en afwezigheid van zijwaartse scroll vóór publicatie; de uitgevoerde vergelijking is een interne browserproef, geen gemeten merkherkenning bij gebruikers.

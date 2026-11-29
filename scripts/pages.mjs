@@ -23,7 +23,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 })[char]);
 const arrow = '<svg class="arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
 
-const brandMark = '<svg class="brand-mark" viewBox="0 0 46 23" aria-hidden="true" focusable="false"><path d="M5 17c7 1 10-10 15-10s7 10 14 10c3 0 5-1 7-2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="17" r="2.4" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="41" cy="15" r="2.6" fill="currentColor"/></svg>';
+const brandMark = '<svg class="brand-mark" viewBox="0 0 44 24" aria-hidden="true" focusable="false"><path d="M6 18h9q2 0 3-2l6-10q1-2 3-1l7 7q1 1 4 1h2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="18" r="3" fill="var(--brand-surface)" stroke="currentColor" stroke-width="2.25"/><circle cx="39" cy="13" r="3.65" fill="currentColor"/></svg>';
 const visitsAssets = '<link rel="stylesheet" href="/assets/visits.css"><script type="module" src="/assets/visits.js"></script>';
 
 export function layout({ title, main, script = '', active = '' }) {
@@ -34,6 +34,7 @@ export function layout({ title, main, script = '', active = '' }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Ontdek de Belgische steden met een officiële stadstitel.">
   <title>${escapeHtml(title)}</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/bocht.svg">
   <link rel="stylesheet" href="/assets/site.css">
   ${script}
 </head>

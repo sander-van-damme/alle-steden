@@ -32,6 +32,7 @@ jobs:
       - run: node tests/surface-browser.mjs
       - run: node tests/planner-redesign-browser.mjs
       - run: node tests/planner-waypoints-browser.mjs
+      - run: node tests/bocht-brand-browser.mjs
       - run: node tests/planner-ui-browser.mjs
       - run: node tests/planner-mobility-browser.mjs
       - run: node tests/planner-options-browser.mjs

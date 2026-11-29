@@ -68,7 +68,10 @@ await withPlanner(4819,async(browser,url)=>{
       const download = el.querySelector('.route-view-gpx');
       return { stroke, download:getComputedStyle(download).backgroundColor,
         height:download.getBoundingClientRect().height,
-        endpoints:[...el.querySelectorAll('.route-pin-city[data-route-marker="A"] circle, .route-pin-city[data-route-marker="B"] circle')].map((node)=>getComputedStyle(node).fill) };
+        endpoints:[...el.querySelectorAll('.route-pin-city[data-route-marker="A"] circle, .route-pin-city[data-route-marker="B"] circle')].map((node)=>{
+          const style=getComputedStyle(node);
+          return node.closest('[data-route-marker]').dataset.routeMarker==='A'?style.stroke:style.fill;
+        }) };
     });
     assert.equal(styles.download, styles.stroke);
     assert.ok(styles.height >= 44);

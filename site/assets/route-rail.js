@@ -98,7 +98,7 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],passages=[
   if (outwardUrl) outwardRow=step('Heen met de trein',anchor(doc,home.name+' → '+start.name,outwardUrl),bikeText(start));
   else if (start) step('Begin in '+from,stationLink(start),bikeText(start));
   const cycleSpan=make(doc,'span');
-  const badge=(char)=>{const value=make(doc,'b',char,'itinerary-rail-badge');value.setAttribute('aria-hidden','true');return value;};
+  const badge=(char)=>{const value=make(doc,'b',char,'itinerary-rail-badge');value.setAttribute('aria-hidden','true');value.dataset.endpoint=char;return value;};
   const addEndpoint=(letter,city,label)=>{
     cycleSpan.append(badge(letter),' ');
     if(city?.slug&&!city.privatePoint)cycleSpan.append(anchor(doc,label,sitePath('/steden/'+encodeURIComponent(city.slug)+'/')));

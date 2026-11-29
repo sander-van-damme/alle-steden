@@ -38,7 +38,11 @@ await withPlanner(4192,async(browser,origin)=>{
     const walkGpx=await downloadGpx(page);
     assert.match(walkGpx.xml,/<type>walking<\/type>/);
     await back(page);
-    await chooseEnd(page,'Deinze');await page.getByRole('button',{name:'Omhoog Deinze'}).click();
+    await chooseEnd(page,'Deinze');
+    if(device===phone){
+      await page.getByRole('button',{name:'Verplaats Deinze',exact:true}).tap();
+      await page.getByRole('button',{name:'A · Vóór Tielt',exact:true}).tap();
+    }else await page.getByRole('button',{name:'Omhoog Deinze',exact:true}).click();
     await build(page);
     await trip.locator('.route-view').waitFor({timeout:45_000});
     const walkVia=calls.routes.find(({via})=>via.length===3)?.via;

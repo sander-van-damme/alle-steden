@@ -19,7 +19,7 @@
 }
 .city-locator-region { fill: var(--soft); stroke: var(--control-edge); stroke-width: 3; }
 .city-locator-pin { fill: var(--signal); stroke: var(--paper); stroke-width: 4; }
-.city-cover { margin: .95rem 0 0; background: var(--soft); }
+.city-cover { margin: .95rem 0 0; background: var(--soft); clip-path: polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%); }
 .city-cover img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; }
 .city-activity { margin-block-start: clamp(1.05rem, 3vw, 1.8rem); }
 .city-activity .entries-heading { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }

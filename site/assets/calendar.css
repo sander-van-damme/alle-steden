@@ -1,13 +1,13 @@
 .calendar {
-  --cal-ink: #202c26;
-  --cal-pine: #244739;
+  --cal-ink: var(--ink);
+  --cal-pine: var(--accent);
   --cal-brick: var(--signal);
-  --cal-muted: #536158;
-  --cal-line: #d6d5c8;
-  --cal-edge: #82887a;
-  --cal-weekend: #f0eee5;
-  --cal-fill: #fcfaf4;
-  --cal-highlight: #e9ede3;
+  --cal-muted: var(--muted);
+  --cal-line: var(--line);
+  --cal-edge: var(--control-edge);
+  --cal-weekend: var(--paper);
+  --cal-fill: var(--brand-surface);
+  --cal-highlight: var(--soft);
   --cal-radius: 3px;
   min-width: 0;
   padding-block: clamp(1.35rem, 3.2vw, 2.65rem) 2.2rem;
@@ -174,7 +174,7 @@
 .calendar button.calendar-day:focus-visible { position: relative; z-index: 1; outline-offset: -3px; }
 .calendar-day-number { font-size: .85rem; line-height: 1.35; font-weight: 670; }
 .calendar-day[aria-current="date"] .calendar-day-number { color: var(--cal-brick); text-decoration: underline 2px; text-underline-offset: .17em; }
-.calendar-cell .calendar-day.calendar-selected { background: #efe0d6; box-shadow: inset 0 0 0 2px var(--cal-brick); }
+.calendar-cell .calendar-day.calendar-selected { background: var(--signal-soft); box-shadow: inset 0 0 0 2px var(--cal-brick); }
 .calendar-day-count {
   /* Consistent digit widths on narrow screens with enlarged text. */
   font-family: Arial, "Liberation Sans", sans-serif;
@@ -182,7 +182,7 @@
   line-height: 1.13;
   font-weight: 710;
   font-variant-numeric: tabular-nums;
-  color: var(--cal-brick);
+  color: var(--cal-muted);
 }
 .calendar-day > .calendar-day-count {
   align-self: end;
@@ -241,3 +241,6 @@
   .calendar-paging { gap: .15rem; }
   .calendar-paging button { min-width: 44px; padding-inline: .33rem; }
 }
+
+.calendar-list-panel { border-top:2px solid var(--control-edge); }
+.calendar-cell .calendar-day.calendar-selected :is(.calendar-day-number,.calendar-day-count) { color:var(--signal); font-weight:800; }
