@@ -52,11 +52,25 @@ await withPlanner(4219,async(browser,origin)=>{
     const originField=page.getByRole('combobox',{name:'Vanwaar vertrek je?'});
     await page.route('https://gisco-services.ec.europa.eu/addressapi/search?**',route=>{
       searches.push(route.request());
+      if(new URL(route.request().url()).searchParams.get('q')==='Veldstr Gent')
+        return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{results:[]}});
       return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{results:[
         {L0:'BE',TF:'BOTERMARKT',LD:'1',PC:'9000',L2:'GENT',XY:[3.72529,51.05449]},
         {L0:'NL',TF:'BOTERMARKT',LD:'1',PC:'9000',L2:'Anders',XY:[3.71,51.05]},
       ]}});
     });
+    await page.route('https://geo.api.vlaanderen.be/geolocation/v4/Location?**',route=>
+      route.fulfill({headers:{'access-control-allow-origin':'*'},json:{LocationResult:[
+        {LocationType:'basisregisters_straat',Thoroughfarename:'Veldstraat',Zipcode:'9000',Municipality:'Gent',
+          Location:{Lon_WGS84:3.722,Lat_WGS84:51.052}},
+      ]}}));
+    await originField.fill('Veldstr Gent');
+    const street=page.getByRole('option',{name:/Veldstraat, 9000 Gent/});
+    await street.waitFor();
+    assert.match(await street.innerText(),/Straat · bij benadering/u);
+    await activate(page,street);
+    await proceed(page);
+    await back(page);
     await originField.fill('Botermarkt 1 G');
     const suggestion=page.getByRole('option',{name:/Botermarkt 1, 9000 Gent/});
     await suggestion.waitFor();

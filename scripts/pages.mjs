@@ -90,7 +90,7 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
     ['bron stad Antwerpen · toiletten',antwerpToiletsSource.url,'Gratis Open Data Licentie',antwerpToiletsSource.license,'antwerpToilets'],
     ['ChasseOnWeb · SPW / DNF',forestNoticeSource.metadata,'CC BY 4.0',forestNoticeSource.license],
     [grasleiPumpSource.label,grasleiPumpSource.url,null,null,'grasleiPump'],
-    ['Digitaal Vlaanderen · adressuggesties Brussel','https://www.vlaanderen.be/datavindplaats/catalogus/geolocation-service'],
+    ['Digitaal Vlaanderen · adressuggesties','https://www.vlaanderen.be/datavindplaats/catalogus/geolocation-service'],
     ['Eurostat GISCO · adressuggesties','https://gisco-services.ec.europa.eu/addressapi/docs/'],
     ['iRail','https://docs.irail.be/#stations'],
     [routeCityBoundaryCredit.label,routeCityBoundaryCredit.href,'CC BY 4.0',routeCityBoundaryCredit.license],
