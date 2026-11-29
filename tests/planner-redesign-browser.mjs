@@ -29,6 +29,17 @@ await withPlanner(4819,async(browser,url)=>{
     assert.ok(await page.locator('#edit-trip').isVisible());
     assert.ok(await page.locator('.planner-featured').isHidden());
     if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-resultaat-'+config.viewport.width+'.png'});
+    const result = page.locator('#planner-itinerary-result');
+    const styles = await result.evaluate((el) => {
+      const stroke = getComputedStyle(el.querySelector('.route-map-line-0')).stroke;
+      const download = el.querySelector('.route-view-gpx');
+      return { stroke, download:getComputedStyle(download).backgroundColor,
+        height:download.getBoundingClientRect().height,
+        endpoints:[...el.querySelectorAll('.route-pin-city[data-route-marker="A"] circle, .route-pin-city[data-route-marker="B"] circle')].map((node)=>getComputedStyle(node).fill) };
+    });
+    assert.equal(styles.download, styles.stroke);
+    assert.ok(styles.height >= 44);
+    assert.ok(styles.endpoints.length > 0 && styles.endpoints.every((fill)=>fill === styles.stroke));
     await downloadGpx(page);
     assert.deepEqual(calls.errors,[]);
     console.log(config.viewport.width,await page.locator('.itinerary-route-metrics').innerText());

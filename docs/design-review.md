@@ -39,3 +39,7 @@ Kaartsuggesties en stadsgemeenten verschijnen soms pas nadat iemand een pauze he
 ### Planner: open voorzieningen blijven bedienbaar
 
 De lijst krijgt toilet-, pomp- en drinkwatergegevens op verschillende momenten. Houd de uitklapper open en laat toetsenbordfocus op de gekozen link staan wanneer een bron later bijlaadt. Als de gekozen vermelding verdwijnt, gaat focus terug naar de samenvatting. Geen nieuw tekstblok of nieuwe bediening.
+
+### Planner: één accent voor de route en de GPX
+
+Een verse De-slop-schermafbeelding van het resultaat van een rit van 29,1 km vanaf Gent (29 november, commit `b27b546`, score C) maakte duidelijk dat de groene GPX-knop visueel losstond van de route. Laat het bestaande routerood terugkomen in de GPX-knop en de A/B-punten. De letters en tekst blijven duidelijk zonder kleur; route, kaarttegels en bronvermelding blijven ongewijzigd. Behoud de warme saliegroene achtergrond: de audit beoordeelde één scherm, terwijl die kleur een bewuste keuze is.

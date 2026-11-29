@@ -11,7 +11,7 @@
 }
 .route-view-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .route-view-header h4 { margin: 0; font-size: 1.03rem; }
-.route-view-gpx { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--route-pine); padding: .47rem .85rem; border-radius: 3px; font-weight: 700; color: var(--route-paper); background: var(--route-pine); font-size: .9rem; text-decoration: none; }
+.route-view-gpx { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--route-map-outbound); padding: .47rem .85rem; border-radius: 3px; font-weight: 700; color: var(--route-paper); background: var(--route-map-outbound); font-size: .9rem; text-decoration: none; }
 .route-view-gpx:hover { text-decoration: underline; text-underline-offset: .18em; }
 .route-map, .route-insight { margin: 0; min-width: 0; }
 .route-map-frame { position: relative; }
@@ -29,6 +29,7 @@
 .route-pin-leader { stroke: var(--route-pine); stroke-width: 1.5; pointer-events: none; }
 .route-pin-leader[hidden] { display: none; }
 .route-pin circle { fill: var(--route-pine); stroke: #fff; stroke-width: 2.5; }
+.route-pin-city:is([data-route-marker="A"], [data-route-marker="B"], [data-route-marker="S"]) circle { fill: var(--route-map-outbound); }
 .route-pin-poi circle { fill: #714820; }
 .route-pin-landmark circle { fill: #754026; }
 .route-map-stop-landmark button { color: #754026; }
