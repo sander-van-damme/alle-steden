@@ -42,3 +42,12 @@ wd:Q468920 a schema:City ;
     schema:endDate "2027-03-08"^^xsd:date ;
     schema:url <https://www.laetare-stavelot.be/> ;
     dcterms:source <https://www.laetare-stavelot.be/> .
+
+<#winterconcert-2026> a schema:MusicEvent ;
+    schema:name "Winterconcert van de Royale Émulation"@nl ;
+    schema:description "Gratis concert in het Collège Saint-Remacle. De deuren gaan om 19.00 uur open."@nl ;
+    schema:location wd:Q468920 ;
+    schema:startDate "2026-12-05T20:00:00+01:00"^^xsd:dateTime ;
+    schema:isAccessibleForFree true ;
+    schema:url <https://www.laetare-stavelot.be/events/05-12-26-concert-dhiver-de-la-royale-emulation/> ;
+    dcterms:source <https://www.laetare-stavelot.be/events/05-12-26-concert-dhiver-de-la-royale-emulation/> .

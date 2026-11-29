@@ -275,6 +275,18 @@ try {
     assert.equal(await link.count(), 0);
   }
 
+  await desktop.goto(origin + '/kalender/?stad=stavelot&maand=2026-12');
+  await loaded(desktop);
+  await desktop.locator('[data-day="2026-12-05"]').click();
+  const stavelotConcert = desktop.getByRole('link', { name: 'Winterconcert van de Royale Émulation', exact: true });
+  assert.equal(await stavelotConcert.count(), 1);
+  const stavelotCard = desktop.locator('.calendar-event').filter({ has: stavelotConcert });
+  assert.equal(await stavelotCard.locator('.calendar-event-meta').textContent(), 'Stavelot · Vanaf 20:00');
+  assert.match(await stavelotCard.innerText(), /Collège Saint-Remacle/u);
+  assert.equal(await stavelotConcert.getAttribute('href'), 'https://www.laetare-stavelot.be/events/05-12-26-concert-dhiver-de-la-royale-emulation/');
+  await desktop.locator('[data-day="2026-12-06"]').click();
+  assert.equal(await stavelotConcert.count(), 0);
+
   // Exact winter programme hours, separate from the umbrella festival entry.
   await desktop.goto(origin + '/kalender/?stad=antwerpen&maand=2026-12');
   await loaded(desktop);
