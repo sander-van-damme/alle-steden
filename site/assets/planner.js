@@ -531,8 +531,10 @@ async function calculate(request,{refine=false}={}) {
     form.hidden=true;
     document.querySelector('.planner-featured')?.setAttribute('hidden','');
     const edit=document.querySelector('#edit-trip');
-    edit.hidden=false;edit.textContent=[request.originCity?.name,mobility.label,request.targetKm+' km','Wijzigen'].filter(Boolean).join(' · ');
-    edit.onclick=()=>{edit.hidden=true;form.hidden=false;form.querySelector('#itinerary-origin').focus();};
+    const editRow=document.querySelector('#itinerary-edit-row');
+    editRow.querySelector('#itinerary-edit-summary').textContent=[request.originCity?.name,mobility.label,request.targetKm+' km'].filter(Boolean).join(' · ');
+    editRow.hidden=false;
+    edit.onclick=()=>{editRow.hidden=true;form.hidden=false;form.querySelector('#itinerary-origin').focus();};
     edit.focus();
   }catch(error){
     if(search===model&&!model.controller.signal.aborted&&!abort(error)){

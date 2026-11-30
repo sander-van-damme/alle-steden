@@ -114,7 +114,10 @@ export function plannerPage(cities, {home = false, featuredCities = []} = {}) {
         <h1>${home ? 'Plan je route' : 'Routeplanner'}</h1>
       </header>
       <section id="planner-itinerary" aria-labelledby="planner-itinerary-title">
-        <button type="button" id="edit-trip" class="button" hidden></button>
+        <div class="itinerary-edit-row" id="itinerary-edit-row" hidden>
+          <p id="itinerary-edit-summary"></p>
+          <button type="button" id="edit-trip" aria-controls="planner-itinerary-form"><svg class="planner-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 1-5L16 4l4 4L9 19l-5 1ZM14 6l4 4"/></svg>Wijzigen</button>
+        </div>
         <form id="planner-itinerary-form" class="planner-panel itinerary-form" aria-labelledby="planner-itinerary-title">
           <h2 id="planner-itinerary-title" class="visually-hidden">Je route maken</h2>
           <section class="itinerary-step" id="itinerary-step-one" aria-labelledby="itinerary-departure-title">

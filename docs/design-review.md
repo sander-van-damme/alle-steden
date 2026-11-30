@@ -59,3 +59,7 @@ De verse B-audit van de Gentse voorbeeldrit wees op kaartpunten die elkaar bedek
 ### Planner: minder voorzieningsiconen op een drukke kaart
 
 In een verse De-slop-opname van dezelfde Gentse rit waren alle 12 kaarttegels en 27 punten geladen (29/30 november, `9dee5b7`, score C). Ook zonder letterlijke overlap bleef de start druk. De eerdere B-opname had minder geladen punten en is geen gecontroleerde vergelijking. Groepeer in de kaart alleen voorzieningen van hetzelfde type die dicht bij elkaar staan. Het icoon toont het aantal; op tik, klik of Enter zijn de namen direct beschikbaar en kan je één plek op de kaart aanwijzen. Bij inzoomen vallen groepen vanzelf uiteen als er genoeg ruimte is. Behoud afzonderlijke suggesties, vertrek, aankomst en geplande stops, en dezelfde route en GPX.
+
+### Planner: samenvatting is geen invoerveld
+
+Verse De-slop-audit van Gent, 29,1 km op `d4aafd0` (30 november, 12 geladen kaarttegels, 27 ruwe punten en vier voorzieningsgroepen, score C). Bij het resultaat kwam de omrande samenvatting nog altijd over als een veld zonder duidelijke actie. Toon vertrek, vervoerswijze en richtafstand als gewone tekst; maak alleen ‘Wijzigen’ met een potloodicoon bedienbaar. Houd een tikvlak van minstens 44 px en zet bij openen de focus terug op het vertrekpunt. De route, de GPX en de bijsturing van stops blijven ongewijzigd. Kaartdrukte en het contrast met rode basiskaartwegen zijn afzonderlijke observaties, geen kleurwijzigingen in deze ronde.

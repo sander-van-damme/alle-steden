@@ -703,7 +703,19 @@
   .visit-row { grid-template-columns:2.75rem minmax(0,1fr) 0 2.75rem; }
 }
 #visit-add { min-height:44px; min-width:44px; }
-#edit-trip { margin-block:1rem; }
+.itinerary-edit-row:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-items:center; column-gap:.875rem;
+  margin-block:.65rem 1rem;
+}
+.itinerary-edit-row p { margin:0; color:var(--ink); overflow-wrap:anywhere; }
+#edit-trip {
+  display:inline-flex; gap:.35rem; align-items:center; min-height:44px; padding:0 .3rem;
+  border:0; background:transparent; color:var(--ink); font:inherit; font-weight:700;
+  cursor:pointer; text-decoration:underline; text-underline-offset:.19em;
+}
+#edit-trip:hover { color:var(--signal); }
+#edit-trip:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+
 
 #visit-add{background:#fff;border:1px solid #748076;border-radius:3px;padding-inline:.75rem;color:inherit;font:inherit;cursor:pointer}
 

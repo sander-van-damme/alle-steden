@@ -59,7 +59,13 @@ await withPlanner(4819,async(browser,url)=>{
     try {await page.locator('#planner-itinerary-result:visible').waitFor();}
     catch(error){console.log(calls.errors,await page.locator('#planner-itinerary-status').innerText(),calls.routes.length);throw error;}
     assert.ok(await loader.isHidden());
-    assert.ok(await page.locator('#edit-trip').isVisible());
+    const edit=page.getByRole('button',{name:'Wijzigen',exact:true});
+    assert.ok(await edit.isVisible());
+    assert.ok(await edit.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().height>=44));
+    const summary=page.locator('#itinerary-edit-summary');
+    assert.match(await summary.innerText(),walking?/Gent · Wandelen · 20 km/:/Aat · Fietsen · 34 km/);
+    assert.ok(await summary.evaluate(el=>el.tagName==='P'&&!el.closest('button')));
+    assert.equal(await edit.getAttribute('aria-controls'),'planner-itinerary-form');
     assert.ok(await page.locator('.planner-featured').isHidden());
     if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-resultaat-'+config.viewport.width+'.png'});
     const result = page.locator('#planner-itinerary-result');
@@ -77,6 +83,9 @@ await withPlanner(4819,async(browser,url)=>{
     assert.ok(styles.height >= 44);
     assert.ok(styles.endpoints.length > 0 && styles.endpoints.every((fill)=>fill === styles.stroke));
     await downloadGpx(page);
+    if(walking)await edit.tap();else await edit.press('Enter');
+    assert.ok(await summary.isHidden());
+    assert.ok(await page.locator('#itinerary-origin').evaluate(el=>el===document.activeElement));
     assert.deepEqual(calls.errors,[]);
     console.log(config.viewport.width,await page.locator('.itinerary-route-metrics').innerText());
     await page.close();
