@@ -44,6 +44,11 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>
     assert.equal(terug.searchParams.get('to'),'http://irail.be/stations/NMBS/008886009');
     assert.equal(await panel.getByText('Heen met de trein',{exact:true}).count(),0);
     await panel.getByText(/Fietsplaats niet bevestigd/).waitFor();
+    // The dated fixture has a routed connector to the return station.
+    assert.ok(await panel.getByText('Einde fietsrit → station Lessen',{exact:true}).isVisible());
+    assert.equal(await panel.getByText(/km vanaf einde · hemelsbreed/).count(),0);
+    // Aat is a station option, not the first connector from the chosen origin.
+    assert.ok(await panel.getByText(/km tot start · hemelsbreed/).isVisible());
     const markers=()=>panel.locator('.itinerary-rail-timeline > li').evaluateAll(rows=>rows.map(row=>{
       const dot=getComputedStyle(row,'::before'), line=getComputedStyle(row,'::after');
       return {diameter:parseFloat(dot.width),fill:dot.backgroundColor,border:dot.borderInlineStartColor,

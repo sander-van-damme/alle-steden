@@ -83,3 +83,7 @@ Op de geladen Gentse kaart van `d4f16d5` bleef het druk rond het vertrek, met 27
 ### Planner: één lijn voor het traject
 
 De Gentse C-audit op `050a0ea` wees ook op de onrustige trajectmarkeringen. In de lijst ‘Je traject’ volgen vertrek en aankomst dezelfde beeldtaal als het Bocht-woordmerk: een open begin, een gevuld einde en kleine punten voor de tussenstappen. De lijn loopt door het midden van de punten. Bij één stap blijft alleen het open begin over, zonder uitstekende lijn of fictief eindpunt. De bestaande namen, tijden en links blijven staan; er is geen extra legenda nodig.
+
+### Planner: één afstand per stationsaansluiting
+
+Verse gast-audit van alleen ‘Je traject’ (Gent 29,1 km, `06f9b377`, 30 november, C) waardeerde de trajectlijn en duidelijke eindpunten, maar vond de tekststapel zwaar. De kaart zat bewust niet in deze uitsnede. Houd stationslinks herkenbaar. Kort de afstand bij een stationsoptie in; zij blijft als hemelsbreed aangeduid. Als er voor diezelfde stationsaansluiting ook een fietsafstand in het dagtraject verschijnt, verdwijnt de schatting. Zo hoeft niemand twee afstanden voor hetzelfde stuk te vergelijken. Geen details achter de aanmelding bekeken.

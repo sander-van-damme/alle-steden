@@ -90,13 +90,15 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],passages=[
     return row;
   };
   const stationLink = item => anchor(doc,stationLabel(item.name,item.local),railUrl({station:item.id}));
-  const bikeText = item => make(doc,'span',(item.km<.1 ? '< 0,1' : kilometres.format(item.km))+' km hemelsbreed van de fietsroute');
+  const stationDistance=(item,side)=>make(doc,'span',(item.km<.1?'< 0,1':kilometres.format(item.km))
+    +' km '+(side==='start'?'tot start':'vanaf einde')+' · hemelsbreed');
+  const startEstimate=start&&stationDistance(start,'start'), endEstimate=end&&stationDistance(end,'end');
   const from=trip.startCity?.name ?? 'Vertrek', to=trip.destinationCity?.name ?? (trip.returnRoute?'Keerpunt':'Aankomst');
   const outwardUrl=home&&start&&railUrl({from:home.id,to:start.id,date:trip.date,timesel:'arrival'});
   const returnUrl=home&&end&&railUrl({from:end.id,to:home.id});
   let outwardRow, returnRow;
-  if (outwardUrl) outwardRow=step('Heen met de trein',anchor(doc,home.name+' → '+start.name,outwardUrl),bikeText(start));
-  else if (start) step('Begin in '+from,stationLink(start),bikeText(start));
+  if (outwardUrl) outwardRow=step('Heen met de trein',anchor(doc,home.name+' → '+start.name,outwardUrl),startEstimate);
+  else if (start) step('Begin in '+from,stationLink(start),startEstimate);
   const cycleSpan=make(doc,'span');
   const badge=(char)=>{const value=make(doc,'b',char,'itinerary-rail-badge');value.setAttribute('aria-hidden','true');value.dataset.endpoint=char;return value;};
   const addEndpoint=(letter,city,label)=>{
@@ -132,8 +134,8 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],passages=[
     }
     cycleRow.append(onRide);
   }
-  if (returnUrl) returnRow=step('Terug met de trein',anchor(doc,end.name+' → '+home.name,returnUrl),bikeText(end));
-  else if (end && end.id!==start?.id) step('Eindig in '+to,stationLink(end),bikeText(end));
+  if (returnUrl) returnRow=step('Terug met de trein',anchor(doc,end.name+' → '+home.name,returnUrl),endEstimate);
+  else if (end && end.id!==start?.id) step('Eindig in '+to,stationLink(end),endEstimate);
   if (!home && start && end && end.id!==start.id) {
     const back=railUrl({from:end.id,to:start.id});
     if(back)host.append(anchor(doc,'Terug van '+end.name+' naar '+start.name,back));
@@ -174,10 +176,14 @@ export function renderRouteRail(trip, originCity, {departure,stops=[],passages=[
       if(Number.isFinite(result.cycleStartsAt))cycleRow.append(make(doc,'p','Ca. '+clock(result.cycleStartsAt)+' → '+clock(result.cycleEndsAt),'itinerary-rail-time'));
       if(outwardRow){
         append(list,connectorRow(homeLabel+' → station '+home.name,first),outwardRow);
-        append(list,connectorRow('Station '+start.name+' → start fietsrit',access),cycleRow);
+        const accessRow=connectorRow('Station '+start.name+' → start fietsrit',access);
+        if(accessRow)startEstimate.remove();
+        append(list,accessRow,cycleRow);
       }else append(list,connectorRow(homeLabel+' → start fietsrit',access),cycleRow);
       if(returnRow){
-        append(list,connectorRow('Einde fietsrit → station '+end.name,exit),returnRow);
+        const exitRow=connectorRow('Einde fietsrit → station '+end.name,exit);
+        if(exitRow)endEstimate.remove();
+        append(list,exitRow,returnRow);
         append(list,connectorRow('Station '+home.name+' → '+homeLabel,last));
       }else append(list,connectorRow('Einde fietsrit → '+homeLabel,exit));
       status.textContent=result.status==='ok' && (!returnRow||last) ? (stops.length?'Tijden zijn schattingen, zonder omwegen. Controleer openingsuren.':'Rijtijden zijn schattingen, zonder extra stops.')+(outwardUrl||returnUrl?' Fietsplaats niet bevestigd.':'')
