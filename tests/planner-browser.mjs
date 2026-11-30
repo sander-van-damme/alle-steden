@@ -87,8 +87,8 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     if(process.env.PLANNER_LANDMARK_SCREENSHOT)await page.screenshot({path:process.env.PLANNER_LANDMARK_SCREENSHOT+'-'+device.viewport.width+'.png'});
     await page.close();
   }
-  if(!live){
-    const page=await browser.newPage(phone);
+  if(!live)for(const device of [desktop,phone]){
+    const page=await browser.newPage(device);
     const calls=await wirePage(page,{travel:()=>({length:32_400}),pois:()=>({empty:true}),services:()=>({empty:true})});
     await gotoPlanner(page,origin,'/planner/?city=aat');
     await page.locator('#itinerary-origin').fill('Aat'); await chooseFinish(page,'loop');
@@ -101,9 +101,24 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4173,async(browser,origin)=>
     assert.ok(near(track.points[0],points.aat)&&near(track.points.at(-1),points.aat));
     assert.ok(calls.routes.length<=9&&calls.routes.every(({via})=>near(via[0],via.at(-1))));
     assert.ok(track.points.length>5);
-    const alternatives=page.locator(loc.choice);
+    const selector=page.getByRole('group',{name:'Routevarianten'});
+    const alternatives=selector.getByRole('button',{name:/^Route \d+ · .+ km$/u});
     assert.ok(await alternatives.count()>1);
-    await activate(page,alternatives.last());
+    const mark=button=>button.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return {pressed:el.getAttribute('aria-pressed'),height:el.getBoundingClientRect().height,
+        marked:css.borderBlockEndColor!=='rgba(0, 0, 0, 0)',background:css.backgroundColor};
+    });
+    const first=await mark(alternatives.first()), last=await mark(alternatives.last());
+    assert.deepEqual([first.pressed,first.marked,last.pressed,last.marked],['true',true,'false',false]);
+    assert.ok(first.height>=44&&last.height>=44&&first.background===last.background);
+    if(device===phone)await alternatives.last().tap();
+    else {await alternatives.last().focus(); await alternatives.last().press('Enter');}
+    assert.equal(await alternatives.last().getAttribute('aria-pressed'),'true');
+    assert.equal(await alternatives.first().getAttribute('aria-pressed'),'false');
+    assert.deepEqual(await mark(alternatives.last()),{...last,pressed:'true',marked:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),device.viewport.width);
+    if(process.env.PLANNER_CHOICE_SCREENSHOT)await selector.screenshot({path:process.env.PLANNER_CHOICE_SCREENSHOT+'-'+device.viewport.width+'.png'});
     assert.notDeepEqual((await downloadGpx(page)).points,track.points);
     assert.deepEqual(calls.errors,[]);
     await page.close();

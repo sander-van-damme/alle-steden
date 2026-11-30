@@ -511,10 +511,10 @@ async function calculate(request,{refine=false}={}) {
     if(previous){clearSelection();result.replaceChildren();}
     model.routeSlot=el('div');
     if(model.trips.length>1){
-      const choices=el('div',null,'itinerary-route-choices'); choices.setAttribute('aria-label','Kies een routevariant');
+      const choices=el('div',null,'itinerary-route-choices');
+      choices.setAttribute('role','group'); choices.setAttribute('aria-label','Routevarianten');
       model.trips.forEach((trip,index)=>{
         const button=action('Route '+(index+1)+' · '+fmt(trip.km)+' km','distanceRouteChoice',String(index));
-        button.setAttribute('aria-label','Route '+(index+1)+': '+button.textContent);
         button.addEventListener('click',()=>{if(model.index!==index)renderSelected(model,index);});choices.append(button);
       });
       model.choices=choices;result.append(choices);
