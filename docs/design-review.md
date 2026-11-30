@@ -95,3 +95,7 @@ Na een geslaagde berekening gaat de focus naar ‘Je route’, niet naar ‘Wijz
 ### Planner: kaartbeeld behouden tijdens scrollen
 
 Bij het bekijken van de Gentse voorbeeldrit op `5a4a7d02` waren eerst twaalf tegels beschikbaar; na een wijziging van het zichtvenster stonden tijdelijk alleen route en punten op de kaart. Bewaar de tegels van het laatst getoonde kaartvenster zolang de kaart buiten beeld is. Vraag daar geen nieuwe tegels op. Bij het terugkeren, zoomen of schuiven blijven de gewone laadregels gelden. Geen kaart, route, bronvermelding of bediening vervangen. Geen audit ingestuurd met ontbrekende kaartachtergrond.
+
+### Planner: rustiger oppervlak voor de berekende rit
+
+Verse De-slop-audit (30 november, `a243667`, Gent 29,1 km, volledig geladen kaart, C): de rode lijn, de smalle letter en de A/B-markering werken samen. Het grote grijsgroene vlak drukt die samenhang weg. Houd saliegroen tijdens het plannen en gebruik bij een berekende rit het bestaande, lichtere merkoppervlak. De kaart krijgt meer aandacht zonder extra paneel, kleur, illustratie of tekst. ‘Wijzigen’ brengt het saliegroen terug. De drie opmerkingen achter aanmelding zijn niet bekeken.
