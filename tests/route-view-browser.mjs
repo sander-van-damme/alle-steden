@@ -239,6 +239,46 @@ async function verifyDistanceMarkers(context,label) {
   } finally { await page.close(); }
 }
 
+async function verifyFacilityGroups(context,label) {
+  const page=await context.newPage();
+  const fixture=html.replace('let map = renderRouteView(trip);',`
+    trip.distanceDriven=true;
+    trip.services={items:[
+      {name:'WC bij de brug',category:'toilet',lon:3.683,lat:51.065},
+      {name:'WC bij het plein',category:'toilet',lon:3.686,lat:51.065},
+      {name:'WC bij de kerk',category:'toilet',lon:3.644,lat:51.082},
+      {name:'Pomp bij de brug',category:'repair',lon:3.683,lat:51.065},
+    ]};
+    let map=renderRouteView(trip);
+  `);
+  try {
+    await serveRouteFixture(page,fixture);
+    await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await page.goto(origin);
+    await openDetails(page,label);
+    const group=page.getByRole('button',{name:'2 toiletten',exact:true});
+    await group.waitFor();
+    const map=page.locator('.route-map-viewport');
+    assert.equal(await map.locator('.route-pin-service-toilet:visible').count(),2);
+    assert.equal(await map.locator('.route-pin-service-repair:visible').count(),1);
+    assert.equal(await map.locator('.route-pin-city:visible').count(),2);
+    if(label==='mobile')await group.tap();else await group.press('Enter');
+    const card=page.getByRole('dialog',{name:'2 toiletten'});
+    await card.getByRole('button',{name:'WC bij de brug',exact:true}).waitFor();
+    await card.getByRole('button',{name:'WC bij het plein',exact:true}).waitFor();
+    await card.getByRole('button',{name:'Sluit voorzieningen'}).press('Escape');
+    assert.equal(await group.evaluate(el=>el===document.activeElement),true);
+    await group.press('Enter');
+    await card.getByRole('button',{name:'WC bij het plein',exact:true}).click();
+    const chosen=map.getByRole('button',{name:'WC WC bij het plein',exact:true});
+    await chosen.waitFor();
+    assert.equal(await chosen.getAttribute('aria-pressed'),'true');
+    assert.equal(await card.isVisible(),false);
+    await page.getByRole('button',{name:'Toon de hele route'}).click();
+    await group.waitFor();
+  } finally { await page.close(); }
+}
+
 async function verifyClippedMarkerKeyboard(context) {
   const page=await context.newPage();
   const fixture=html.replace('let map = renderRouteView(trip);','trip.distanceDriven=true; let map = renderRouteView(trip);');
@@ -479,6 +519,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
       await verifyAutomaticNotices(context,label);
       await verifyDistanceMarkers(context,label);
       await verifyClippedMarkerKeyboard(context);
+      await verifyFacilityGroups(context,label);
       if (label==='mobile') await verifyCrowdedStopHit(context);
     }
     console.log(label, {tileCount,loadedTiles, real:live, replayedRouterResponse: !!replay, points:counts[0], altitudePoints:counts[1]});

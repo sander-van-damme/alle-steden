@@ -204,3 +204,14 @@
 [data-inspecting] .route-altitude::after{top:2rem;bottom:1.5rem}
 
 .route-map-live.route-map-place-name{position:static;width:auto;height:auto;clip-path:none;white-space:normal;display:block;padding:.35rem .5rem}
+
+.route-pin .route-facility-count {
+  fill: #253c34; stroke: #fff; stroke-width: 3px; paint-order: stroke; font-size: 11px;
+}
+.route-pin-facility-group:focus-visible circle { stroke: var(--route-brick); stroke-width: 3px; }
+.route-facility-popup { max-height: min(75%, 14rem); display: flex; flex-direction: column; }
+.route-facility-list { overflow: auto; list-style: none; margin: .3rem 0 0; padding: 0; }
+.route-facility-list button {
+  display: block; width: 100%; text-align: left; background: transparent; color: var(--route-pine);
+  border: 0; border-radius: 0; border-bottom: 1px solid var(--route-rule);
+}

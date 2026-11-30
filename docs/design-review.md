@@ -55,3 +55,7 @@ Na vergelijking van routeproducten, plaatsmerken en bewegwijzering blijft Bocht 
 ### Overlappende routepunten
 
 De verse B-audit van de Gentse voorbeeldrit wees op kaartpunten die elkaar bedekten. Houd begin en eind vast, geef geplande stops en buitenstops als eerste ruimte, en schuif zo nodig de symbolen van suggesties en voorzieningen uit elkaar. Een lijn blijft wijzen naar de echte locatie. De route, de bediening van elke stop en de GPX veranderen niet.
+
+### Planner: minder voorzieningsiconen op een drukke kaart
+
+In een verse De-slop-opname van dezelfde Gentse rit waren alle 12 kaarttegels en 27 punten geladen (29/30 november, `9dee5b7`, score C). Ook zonder letterlijke overlap bleef de start druk. De eerdere B-opname had minder geladen punten en is geen gecontroleerde vergelijking. Groepeer in de kaart alleen voorzieningen van hetzelfde type die dicht bij elkaar staan. Het icoon toont het aantal; op tik, klik of Enter zijn de namen direct beschikbaar en kan je één plek op de kaart aanwijzen. Bij inzoomen vallen groepen vanzelf uiteen als er genoeg ruimte is. Behoud afzonderlijke suggesties, vertrek, aankomst en geplande stops, en dezelfde route en GPX.

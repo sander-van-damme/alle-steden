@@ -413,6 +413,51 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
   let markerNodes=[], restoreMarkerFocus=null;
   const markerKey=({key,type,point,name})=>key?'stop:'+key:[type,...point,name].join('');
   const popup=onStopToggle?makeRouteStopPopover(doc,{id:'route-stop-popup-'+(++stopPopoverSequence),onToggle:onStopToggle,onClose:closePopup}):null;
+  const facilityCard=node(doc,'section','route-stop-popup route-facility-popup');
+  facilityCard.hidden=true;
+  facilityCard.id='route-facilities-'+(++stopPopoverSequence);
+  facilityCard.setAttribute('role','dialog');
+  const facilityTitle=node(doc,'h3');
+  facilityTitle.id=facilityCard.id+'-title';
+  facilityCard.setAttribute('aria-labelledby',facilityTitle.id);
+  const facilityList=node(doc,'ul','route-facility-list');
+  const facilityClose=button(doc,'×',()=>closeFacilities(true),'Sluit voorzieningen');
+  facilityClose.classList.add('route-stop-popup-close');
+  facilityCard.append(facilityTitle,facilityClose,facilityList);
+  let facilityTrigger=null;
+  function closeFacilities(restore=false) {
+    if(facilityCard.hidden)return;
+    facilityCard.hidden=true;
+    facilityTrigger?.node.setAttribute('aria-expanded','false');
+    if(restore)(facilityTrigger?.visible?facilityTrigger.node:viewport).focus({preventScroll:true});
+    facilityTrigger=null;
+  }
+  function openFacilities(entry) {
+    const restore=facilityTrigger===entry;
+    closeFacilities(restore);
+    if(restore)return;
+    selectMarker(null);
+    facilityTrigger=entry;
+    facilityTitle.textContent=entry.groupLabel;
+    facilityList.replaceChildren(...entry.group.map(({entry:member})=>{
+      const item=node(doc,'li');
+      item.append(button(doc,member.marker.name,()=>{
+        const key=markerKey(member.marker);
+        const current=markerNodes.find(value=>markerKey(value.marker)===key);
+        if(!current){closeFacilities(true);return;}
+        closeFacilities();
+        activateMarker(current.marker);
+        zoom=Math.max(zoom,15);
+        restoreMarkerFocus=key;
+        viewport.focus({preventScroll:true});
+        schedule();
+      }));
+      return item;
+    }));
+    facilityCard.hidden=false;
+    entry.node.setAttribute('aria-expanded','true');
+    facilityClose.focus({preventScroll:true});
+  }
   function closePopup() {
     const previous=selected;
     selectMarker(null);
@@ -421,6 +466,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     else viewport.focus({preventScroll:true});
   }
   function activateMarker(marker) {
+    closeFacilities();
     if(marker.key&&popup){
       selectMarker(marker);
       popup.action.focus({preventScroll:true});
@@ -456,34 +502,46 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     const leader=svg(doc,'line',{class:'route-pin-leader',x1:0,y1:0,x2:0,y2:0,hidden:'','aria-hidden':'true'});
     mark.append(leader);
     if(marker.key)mark.append(svg(doc,'circle',{r:22,class:'route-pin-target','aria-hidden':'true'}));
+    const count=svg(doc,'text',{x:10,y:-8,'text-anchor':'middle','aria-hidden':'true',class:'route-facility-count',display:'none'});
     mark.append(style,iconPaths[marker.icon]?svg(doc,'path',{d:iconPaths[marker.icon],fill:'none',stroke:'white','stroke-width':1.6}):svg(doc,'text',{'text-anchor':'middle',y:4,'aria-hidden':'true'},marker.icon));
+    if(marker.type.startsWith('service-'))mark.append(count);
+    const entry={node:mark,marker,leader,label,count,group:null,visible:false,projected:project(marker.point)};
+    const activate=(event)=>entry.group?openFacilities(entry):activateMarker(pointerStop(event,marker));
     overlay.append(mark);
     mark.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){
-        event.preventDefault();event.stopPropagation();activateMarker(marker);
+        event.preventDefault();event.stopPropagation();activate(event);
       }
     });
-    mark.addEventListener('click',event=>activateMarker(pointerStop(event,marker)));
-    return {node:mark,marker,leader,visible:false,projected:project(marker.point)};
+    mark.addEventListener('click',activate);
+    return entry;
   }
 
   const zoomIn = button(doc, '+', () => adjustZoom(1), 'Inzoomen');
   const zoomOut = button(doc, '−', () => adjustZoom(-1), 'Uitzoomen');
-  const reset = button(doc, 'Hele route', () => { fitted = true; fit(); selectMarker(null); schedule(); }, 'Toon de hele route');
+  const reset = button(doc, 'Hele route', () => { fitted = true; fit(); closeFacilities(); selectMarker(null); schedule(); }, 'Toon de hele route');
   controls.append(zoomIn, zoomOut, reset);
   viewport.append(tiles, overlay);
   frame.append(viewport, controls, credit, tileStatus);
   if(popup)frame.append(popup.panel);
+  frame.append(facilityCard);
   frame.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && popup && !popup.panel.hidden){event.stopPropagation(); closePopup();}
+    if(event.key!=='Escape')return;
+    if(!facilityCard.hidden){event.stopPropagation();closeFacilities(true);}
+    else if(popup && !popup.panel.hidden){event.stopPropagation(); closePopup();}
   });
   figure.append(frame, live);
   function setMarkers(next) {
     const previous=selected?markerKey(selected):null;
     const focused=markerNodes.find(({node:pin})=>doc.activeElement===pin);
     const hadPopupFocus=popup?.panel.contains(doc.activeElement);
+    const facilityKey=facilityTrigger?markerKey(facilityTrigger.marker):null;
     for (const {node:pin} of markerNodes) pin.remove();
     markerNodes=next.map(makeMarker);
+    if(facilityKey!==null){
+      facilityTrigger=markerNodes.find(entry=>markerKey(entry.marker)===facilityKey)??null;
+      if(!facilityTrigger)closeFacilities(facilityCard.contains(doc.activeElement));
+    }
     selectMarker(previous?next.find(marker=>markerKey(marker)===previous)??null:null);
     if (focused) {
       restoreMarkerFocus=markerKey(focused.marker);
@@ -497,7 +555,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     selected = marker;
     for (const m of markerNodes) {
       const open=m.marker===marker;
-      m.node.setAttribute(m.marker.key?'aria-expanded':'aria-pressed',String(open));
+      if(!m.group)m.node.setAttribute(m.marker.key?'aria-expanded':'aria-pressed',String(open));
       m.node.classList.toggle('route-pin-active',open);
     }
     popup?.show(marker?.key ? marker : null);
@@ -579,13 +637,28 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       ['planned-stop','visit','pause'].includes(type)?1:type==='landmark'?2:type.startsWith('service-')?4:3;
     const reserved=[];
     const inside=(p,inset=0)=>p[0]>=inset&&p[0]<=width-inset&&p[1]>=inset&&p[1]<=height-inset;
+    // Group only like facilities whose real positions crowd each other.
+    // Picking one keeps it individual, even when two records share a location.
+    const grouped=new Set(), assigned=new Set();
+    const nearby=positions.filter(({entry,anchor})=>entry.marker.type.startsWith('service-')&&entry.marker!==selected&&inside(anchor,14));
+    for(const {entry} of positions)entry.group=null;
+    for(const seed of nearby){
+      if(assigned.has(seed))continue;
+      const close=nearby.filter(other=>other!==seed&&!assigned.has(other)&&other.entry.marker.type===seed.entry.marker.type
+        &&Math.hypot(other.anchor[0]-seed.anchor[0],other.anchor[1]-seed.anchor[1])<40);
+      if(!close.length)continue;
+      seed.entry.group=[seed,...close];
+      assigned.add(seed);
+      close.forEach(other=>{grouped.add(other);assigned.add(other);});
+    }
+    const facilityNames={'service-toilet':'toiletten','service-repair':'fietsherstelpunten','service-water':'drinkwaterpunten'};
     // Anchor the endpoints. At crowded zoom levels, reserve space for planned
     // stops first and keep each moved symbol tied to its verified location.
     // Only the symbols move: the route line and exported waypoints do not.
     for(const position of positions.sort((a,b)=>priority(a)-priority(b))){
       const {entry,anchor}=position, rank=priority(position);
       let at=anchor;
-      if(inside(anchor)){
+      if(!grouped.has(position)&&inside(anchor)){
         const clear=p=>reserved.every(other=>Math.hypot(p[0]-other.point[0],p[1]-other.point[1])>=(other.city?27:24));
         if(rank!==0&&!clear(anchor)){
           const directions=[0,Math.PI,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4];
@@ -601,7 +674,24 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
         entry.leader.setAttribute('y2',(anchor[1]-at[1]).toFixed(1));
       }
       // A point beyond the viewport must not receive keyboard or pointer input.
-      const visible=inside(at);
+      const visible=!grouped.has(position)&&inside(at);
+      if(rank===4){
+        entry.node.classList.toggle('route-pin-facility-group',!!entry.group);
+        if(entry.group){
+          entry.groupLabel=entry.group.length+' '+facilityNames[entry.marker.type];
+          entry.count.textContent=String(entry.group.length);
+          entry.count.removeAttribute('display');
+          entry.node.setAttribute('aria-controls',facilityCard.id);
+          entry.node.setAttribute('aria-expanded',String(facilityTrigger===entry));
+          entry.node.removeAttribute('aria-pressed');
+        }else{
+          entry.count.setAttribute('display','none');
+          entry.node.removeAttribute('aria-controls');
+          entry.node.removeAttribute('aria-expanded');
+          entry.node.setAttribute('aria-pressed',String(selected===entry.marker));
+        }
+        entry.node.setAttribute('aria-label',entry.group?entry.groupLabel:entry.label);
+      }
       if(!visible && doc.activeElement===entry.node)viewport.focus({preventScroll:true});
       entry.visible=visible;
       if(visible)entry.node.removeAttribute('display');
@@ -609,6 +699,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       entry.node.setAttribute('tabindex',visible?'0':'-1');
       entry.node.setAttribute('transform',`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`);
     }
+    if(facilityTrigger&&(!facilityTrigger.visible||!facilityTrigger.group))closeFacilities(facilityCard.contains(doc.activeElement));
     if(restoreMarkerFocus!==null){
       if(doc.activeElement===viewport){
         markerNodes.find(entry=>entry.visible&&markerKey(entry.marker)===restoreMarkerFocus)?.node.focus({preventScroll:true});
