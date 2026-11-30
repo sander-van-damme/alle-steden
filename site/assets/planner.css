@@ -466,7 +466,7 @@
 .itinerary-route { display: grid; gap: .48rem; }
 .itinerary-route-heading { padding: .75rem 0 .48rem; border-top: 1px solid var(--planner-rule); }
 .itinerary-route-heading h2 { font-size: clamp(1.4rem, 3.5vw, 2.25rem); }
-.itinerary-route-metrics { margin: .28rem 0 0; color: var(--muted); font-size: .94rem; }
+.itinerary-route-metrics { margin: .28rem 0 0; color: var(--ink); font-size: 1rem; line-height: 1.5; }
 .itinerary-route-landmarks { margin: .3rem 0 0; color: var(--muted); font-size: .88rem; }
 .itinerary-route-metrics strong { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
 .itinerary-route > div:empty { display: none; }
@@ -536,8 +536,7 @@
 .itinerary-rail-timeline > li { position:relative; padding:.14rem 0 .65rem 1.45rem; margin:0; }
 .itinerary-rail-timeline > li::before { content:''; position:absolute; inset-inline-start:.26rem; inset-block-start:.44rem; width:.55rem; height:.55rem; border:2px solid var(--signal); border-radius:50%; background:var(--planner-card); z-index:1; }
 .itinerary-rail-timeline > li:not(:last-child)::after { content:''; position:absolute; inset-inline-start:.56rem; inset-block:.58rem -.45rem; border-inline-start:2px solid var(--signal); }
-.itinerary-rail-step { display:flex; flex-wrap:wrap; gap:0 .55rem; align-items:center; font-size:.9rem; }
-.itinerary-rail-step span { color:var(--muted); }
+.itinerary-rail-step { display:flex; flex-wrap:wrap; gap:0 .55rem; align-items:center; color:var(--ink); font-size:1rem; line-height:1.5; }
 .itinerary-rail a { display:inline-flex; align-items:center; min-height:2.75rem; }
 .itinerary-rail > a + a { margin-inline-start:.85rem; }
 @media (min-width:56rem) {
@@ -733,7 +732,7 @@
 #itinerary-step-two { margin-block-start:clamp(1rem,2.4vw,1.65rem); }
 .itinerary-mode input:checked + span { background:var(--brand-surface); }
 .itinerary-rail-timeline > li:last-child::before { background:var(--signal); }
-.itinerary-rail-time, .itinerary-rail-step span { color:var(--ink); }
+.itinerary-rail-time { color:var(--ink); }
 @media (forced-colors: active) {
   .itinerary-rail-badge[data-endpoint="B"] { border-width:2px; }
 }

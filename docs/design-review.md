@@ -67,3 +67,7 @@ Verse De-slop-audit van Gent, 29,1 km op `d4aafd0` (30 november, 12 geladen kaar
 ### Planner: de route ligt voor de wegenkaart
 
 De verse De-slop-audit van de Gentse 29,1 km-rit op `d4aafd0` wees erop dat de rode wegen op de achtergrond met de baksteenrode route concurreren. Temper alleen de kleurverzadiging van de kaarttegels. Laat labels en contrast op de kaart zichtbaar, met dezelfde felle routelijn, witte rand, gestippelde terugweg, haltes, GPX en bronvermelding. Pas dit niet toe op andere kaarten.
+
+### Planner: afstanden en tijden op leesgrootte
+
+Verse De-slop-opname van de Gentse rit van 29,1 km op `050a0ea` (30 november, 12 geladen tegels en 27 ruwe kaartpunten, score C). De routelijn en de GPX vielen duidelijk op; de tijd, afstand en stationstekst vroegen meer inspanning. Gebruik inktkleur en een gewone tekstgrootte voor de routecijfers en trajectdetails, met de afstand vet. Geen extra uitleg, badges of gewijzigde afstanden. Verdere kaartdrukte en de vormgeving van de routekeuze zijn afzonderlijke punten.
