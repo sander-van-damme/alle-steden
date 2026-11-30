@@ -87,3 +87,7 @@ De Gentse C-audit op `050a0ea` wees ook op de onrustige trajectmarkeringen. In d
 ### Planner: één afstand per stationsaansluiting
 
 Verse gast-audit van alleen ‘Je traject’ (Gent 29,1 km, `06f9b377`, 30 november, C) waardeerde de trajectlijn en duidelijke eindpunten, maar vond de tekststapel zwaar. De kaart zat bewust niet in deze uitsnede. Houd stationslinks herkenbaar. Kort de afstand bij een stationsoptie in; zij blijft als hemelsbreed aangeduid. Als er voor diezelfde stationsaansluiting ook een fietsafstand in het dagtraject verschijnt, verdwijnt de schatting. Zo hoeft niemand twee afstanden voor hetzelfde stuk te vergelijken. Geen details achter de aanmelding bekeken.
+
+### Planner: na berekenen meteen naar de route
+
+Na een geslaagde berekening gaat de focus naar ‘Je route’, niet naar ‘Wijzigen’. Op een klein scherm komt de samenvatting met de wijzigknop zo nodig bovenaan in beeld, direct gevolgd door de routevarianten en de gekozen rit. De eerste Tab gaat naar een bediening in het resultaat; Shift+Tab gaat naar ‘Wijzigen’. Het formulier blijft op dezelfde pagina en bij terugkeren gaat de focus naar het vertrekveld. Geen extra tekst, animatie of herberekening nodig.

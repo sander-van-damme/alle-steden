@@ -61,14 +61,20 @@ await withPlanner(4819,async(browser,url)=>{
     assert.ok(await loader.isHidden());
     const edit=page.getByRole('button',{name:'Wijzigen',exact:true});
     assert.ok(await edit.isVisible());
-    assert.ok(await edit.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().height>=44));
+    assert.ok(await edit.evaluate(el=>el.getBoundingClientRect().height>=44));
+    const result = page.locator('#planner-itinerary-result');
+    assert.ok(await result.evaluate(el=>el===document.activeElement &&
+      el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().top<innerHeight/2));
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await edit.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Tab');
+    assert.ok(await result.evaluate(el=>el.contains(document.activeElement)));
     const summary=page.locator('#itinerary-edit-summary');
     assert.match(await summary.innerText(),walking?/Gent · Wandelen · 20 km/:/Aat · Fietsen · 34 km/);
     assert.ok(await summary.evaluate(el=>el.tagName==='P'&&!el.closest('button')));
     assert.equal(await edit.getAttribute('aria-controls'),'planner-itinerary-form');
     assert.ok(await page.locator('.planner-featured').isHidden());
     if(process.env.REVIEW_SHOTS)await page.screenshot({path:process.env.REVIEW_SHOTS+'/bocht-resultaat-'+config.viewport.width+'.png'});
-    const result = page.locator('#planner-itinerary-result');
     const styles = await result.evaluate((el) => {
       const stroke = getComputedStyle(el.querySelector('.route-map-line-0')).stroke;
       const download = el.querySelector('.route-view-gpx');

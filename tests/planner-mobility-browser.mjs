@@ -29,7 +29,7 @@ await withPlanner(4192,async(browser,origin)=>{
     await trip.locator('.route-view').waitFor({timeout:45_000});
     assert.equal(await trip.getAttribute('data-mode'),'walk');
     const result=page.getByRole('region',{name:'Je route',exact:true});
-    assert.ok(await page.locator("#edit-trip").evaluate(el=>el===document.activeElement));
+    assert.ok(await result.evaluate(el=>el===document.activeElement));
     assert.equal(await trip.getAttribute('data-selected-date'),null);
     assert.match(await trip.locator('.itinerary-route-metrics').innerText(),/Wandelen.*wandelen/);
     await trip.getByText('Wandeling',{exact:true}).waitFor();

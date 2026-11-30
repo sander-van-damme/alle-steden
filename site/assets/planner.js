@@ -535,7 +535,10 @@ async function calculate(request,{refine=false}={}) {
     editRow.querySelector('#itinerary-edit-summary').textContent=[request.originCity?.name,mobility.label,request.targetKm+' km'].filter(Boolean).join(' · ');
     editRow.hidden=false;
     edit.onclick=()=>{editRow.hidden=true;form.hidden=false;form.querySelector('#itinerary-origin').focus();};
-    edit.focus();
+    result.focus({preventScroll:true});
+    // Start at the results, retaining the adjacent edit action in the same view.
+    const top=result.getBoundingClientRect().top;
+    if(top<0 || top>window.innerHeight/3)editRow.scrollIntoView({block:'start',behavior:'instant'});
   }catch(error){
     if(search===model&&!model.controller.signal.aborted&&!abort(error)){
       const message=error instanceof RangeError?error.message:'Route zoeken lukt nu niet. Probeer opnieuw.';
