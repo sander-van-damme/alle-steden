@@ -79,3 +79,7 @@ De verse De-slop-audit van de Gentse rit op `050a0ea` vond de losse witte routek
 ### Planner: mogelijke stops groeperen op de kaart
 
 Op de geladen Gentse kaart van `d4f16d5` bleef het druk rond het vertrek, met 27 ruwe punten. De verse De-slop-poging vroeg mensverificatie en gaf geen score; de vorige C-audit signaleerde dezelfde drukte. Groepeer nabije ongekozen stops met hetzelfde icoon op overzichtszoom. Tik op de groep voor de namen en open van daaruit het gewone stopkaartje. Vanaf zoomniveau 15 staan de stops weer afzonderlijk. Vertrek, aankomst, bezienswaardigheden waar je langs rijdt en geplande stops blijven altijd afzonderlijk; route en GPX wijzigen niet door groeperen.
+
+### Planner: één lijn voor het traject
+
+De Gentse C-audit op `050a0ea` wees ook op de onrustige trajectmarkeringen. In de lijst ‘Je traject’ volgen vertrek en aankomst dezelfde beeldtaal als het Bocht-woordmerk: een open begin, een gevuld einde en kleine punten voor de tussenstappen. De lijn loopt door het midden van de punten. Bij één stap blijft alleen het open begin over, zonder uitstekende lijn of fictief eindpunt. De bestaande namen, tijden en links blijven staan; er is geen extra legenda nodig.

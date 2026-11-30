@@ -44,6 +44,30 @@ await withPlanner(process.env.PLANNER_PREVIEW_PORT??4188,async(browser,origin)=>
     assert.equal(terug.searchParams.get('to'),'http://irail.be/stations/NMBS/008886009');
     assert.equal(await panel.getByText('Heen met de trein',{exact:true}).count(),0);
     await panel.getByText(/Fietsplaats niet bevestigd/).waitFor();
+    const markers=()=>panel.locator('.itinerary-rail-timeline > li').evaluateAll(rows=>rows.map(row=>{
+      const dot=getComputedStyle(row,'::before'), line=getComputedStyle(row,'::after');
+      return {diameter:parseFloat(dot.width),fill:dot.backgroundColor,border:dot.borderInlineStartColor,
+        centre:parseFloat(dot.insetInlineStart)+parseFloat(dot.width)/2,
+        lineCentre:parseFloat(line.insetInlineStart)+parseFloat(line.borderInlineStartWidth)/2,
+        hasLine:line.content!=='none'};
+    }));
+    for(const mode of ['none','active']){
+      await page.emulateMedia({forcedColors:mode});
+      const dots=await markers();
+      assert.ok(dots.length>2);
+      assert.notEqual(dots[0].fill,dots[0].border);
+      assert.equal(dots.at(-1).fill,dots.at(-1).border);
+      assert.equal(dots[0].diameter,dots.at(-1).diameter);
+      assert.ok(dots.slice(1,-1).every(dot=>dot.diameter<dots[0].diameter));
+      assert.ok(dots.slice(0,-1).every(dot=>dot.hasLine && Math.abs(dot.centre-dot.lineCentre)<.1));
+      assert.equal(dots.at(-1).hasLine,false);
+    }
+    await panel.locator('.itinerary-rail-timeline').evaluate(list=>{
+      for (const row of [...list.children].slice(1)) row.remove();
+    });
+    const [only]=await markers();
+    assert.notEqual(only.fill,only.border);
+    assert.equal(only.hasLine,false);
     assert.ok(railCalls.length>0);
     assert.deepEqual(calls.errors,[]);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

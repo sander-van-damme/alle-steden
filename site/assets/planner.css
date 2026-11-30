@@ -549,9 +549,34 @@
 @media(max-width:32rem) {.itinerary-day-fields { grid-template-columns:minmax(0,1fr); } }
 .itinerary-rail { border:0; padding:.2rem 0 .75rem; }
 .itinerary-rail-timeline { margin:.62rem 0 .6rem; padding:0; list-style:none; }
-.itinerary-rail-timeline > li { position:relative; padding:.14rem 0 .65rem 1.45rem; margin:0; }
-.itinerary-rail-timeline > li::before { content:''; position:absolute; inset-inline-start:.26rem; inset-block-start:.44rem; width:.55rem; height:.55rem; border:2px solid var(--signal); border-radius:50%; background:var(--planner-card); z-index:1; }
-.itinerary-rail-timeline > li:not(:last-child)::after { content:''; position:absolute; inset-inline-start:.56rem; inset-block:.58rem -.45rem; border-inline-start:2px solid var(--signal); }
+.itinerary-rail-timeline > li {
+  --timeline-centre: .56rem;
+  --timeline-row-centre: .9rem;
+  --timeline-dot: .375rem;
+  position:relative; padding:.14rem 0 .65rem 1.45rem; margin:0;
+}
+.itinerary-rail-timeline > li::before {
+  content:''; position:absolute;
+  inset-inline-start:calc(var(--timeline-centre) - var(--timeline-dot) / 2);
+  inset-block-start:calc(var(--timeline-row-centre) - var(--timeline-dot) / 2);
+  box-sizing:border-box; width:var(--timeline-dot); height:var(--timeline-dot);
+  border:2px solid var(--signal); border-radius:50%; background:var(--signal); z-index:1;
+}
+.itinerary-rail-timeline > li:first-child,
+.itinerary-rail-timeline > li:last-child { --timeline-dot:.6875rem; }
+.itinerary-rail-timeline > li:first-child::before { background:var(--planner-card); }
+/* With one step there is no separate arrival; leave one open node and no line. */
+.itinerary-rail-timeline > li:not(:last-child)::after {
+  content:''; position:absolute; inset-inline-start:calc(var(--timeline-centre) - 1px);
+  inset-block:var(--timeline-row-centre) calc(-1 * var(--timeline-row-centre));
+  border-inline-start:2px solid var(--signal);
+}
+@media (forced-colors: active) {
+  .itinerary-rail-timeline > li::before,
+  .itinerary-rail-timeline > li::after { forced-color-adjust:none; border-color:CanvasText; }
+  .itinerary-rail-timeline > li::before { background:CanvasText; }
+  .itinerary-rail-timeline > li:first-child::before { background:Canvas; }
+}
 .itinerary-rail-step { display:flex; flex-wrap:wrap; gap:0 .55rem; align-items:center; color:var(--ink); font-size:1rem; line-height:1.5; }
 .itinerary-rail a { display:inline-flex; align-items:center; min-height:2.75rem; }
 .itinerary-rail > a + a { margin-inline-start:.85rem; }
@@ -747,7 +772,6 @@
 }
 #itinerary-step-two { margin-block-start:clamp(1rem,2.4vw,1.65rem); }
 .itinerary-mode input:checked + span { background:var(--brand-surface); }
-.itinerary-rail-timeline > li:last-child::before { background:var(--signal); }
 .itinerary-rail-time { color:var(--ink); }
 @media (forced-colors: active) {
   .itinerary-rail-badge[data-endpoint="B"] { border-width:2px; }
