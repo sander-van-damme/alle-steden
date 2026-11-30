@@ -279,6 +279,51 @@ async function verifyFacilityGroups(context,label) {
   } finally { await page.close(); }
 }
 
+async function verifyOptionalGroups(context,label) {
+  const page=await context.newPage();
+  const fixture=html.replace('let map = renderRouteView(trip);',`
+    trip.distanceDriven=true;
+    const stops=[
+      {key:'first',name:'Museum aan de brug',activityTags:['museum'],lon:3.683,lat:51.065},
+      {key:'second',name:'Museum aan het plein',activityTags:['museum'],lon:3.6833,lat:51.065},
+      {key:'third',name:'Museum bij vertrek',activityTags:['museum'],lon:3.7241,lat:51.0518},
+    ];
+    trip.pois={items:stops}; trip.visits=[{...stops[2],kind:'activity'}];
+    let map=renderRouteView(trip,{routeNotices:false,onStopToggle(key) {
+      trip.visits.push({...stops.find(stop=>stop.key===key),kind:'activity'});
+      map.updateRouteViewMarkers(trip);
+    }});
+  `);
+  try {
+    await serveRouteFixture(page,fixture);
+    await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await page.goto(origin);
+    await openDetails(page,label);
+    const map=page.locator('.route-map-viewport');
+    const group=map.getByRole('button',{name:'2 mogelijke stops',exact:true});
+    await group.waitFor();
+    assert.equal(await map.locator('.route-pin-city:visible').count(),2);
+    assert.equal(await map.locator('.route-pin-landmark:visible').count(),1);
+    assert.equal(await map.locator('.route-pin-planned-stop:visible').count(),1);
+    if(label==='mobile'){
+      await map.scrollIntoViewIfNeeded();
+      await page.touchscreen.tap(...await group.evaluate(el=>{const m=el.getScreenCTM();return [m.e,m.f];}));
+    }else await group.press('Enter');
+    const list=page.getByRole('dialog',{name:'2 mogelijke stops'});
+    await list.getByRole('button',{name:'Sluit mogelijke stops'}).press('Escape');
+    assert.ok(await group.evaluate(el=>el===document.activeElement));
+    await group.press('Enter');
+    await list.getByRole('button',{name:'Museum aan het plein'}).click();
+    const details=page.getByRole('dialog',{name:'Museum aan het plein'});
+    const add=details.getByRole('button',{name:'Voeg stop toe'});
+    await add.waitFor();
+    assert.ok(await add.evaluate(el=>el===document.activeElement));
+    await add.click();
+    assert.equal(await map.locator('[data-route-stop-key="second"][data-route-stop-state="planned"]').count(),1);
+    assert.equal(await map.getByRole('button',{name:'2 mogelijke stops',exact:true}).count(),0);
+  } finally { await page.close(); }
+}
+
 async function verifyClippedMarkerKeyboard(context) {
   const page=await context.newPage();
   const fixture=html.replace('let map = renderRouteView(trip);','trip.distanceDriven=true; let map = renderRouteView(trip);');
@@ -318,7 +363,7 @@ async function verifyCrowdedStopHit(context) {
     trip.returnRoute=null; trip.distanceDriven=true; trip.visits=[];
     const stops=[
       {key:'west',name:'Westelijke stop',lat:51.066,lon:3.688,effort:15},
-      {key:'east',name:'Oostelijke stop',lat:51.066,lon:3.693,effort:15},
+      {key:'east',name:'Oostelijke stop',lat:51.066,lon:3.693,effort:15,activityTags:['museum']},
     ];
     trip.pois={items:stops};
     let map=renderRouteView(trip,{routeNotices:false,onStopToggle(key){
@@ -522,6 +567,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
       await verifyDistanceMarkers(context,label);
       await verifyClippedMarkerKeyboard(context);
       await verifyFacilityGroups(context,label);
+      await verifyOptionalGroups(context,label);
       if (label==='mobile') await verifyCrowdedStopHit(context);
     }
     console.log(label, {tileCount,loadedTiles, real:live, replayedRouterResponse: !!replay, points:counts[0], altitudePoints:counts[1]});

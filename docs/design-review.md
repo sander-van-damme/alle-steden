@@ -75,3 +75,7 @@ Verse De-slop-opname van de Gentse rit van 29,1 km op `050a0ea` (30 november, 12
 ### Planner: routevarianten lezen als één keuze
 
 De verse De-slop-audit van de Gentse rit op `050a0ea` vond de losse witte routeknoppen generiek. Zet de alternatieven op één rustige rij die zo nodig afbreekt. Onderstreep de gekozen route met dezelfde rode lijn als op de kaart, zonder kleurcodes voor routes die niet tegelijk zichtbaar zijn. De streep en de ingedrukte status maken de selectie ook zonder kleur herkenbaar. Behoud korte routenummers en afstanden, toetsenbordfocus en tikvlakken van minstens 44 px.
+
+### Planner: mogelijke stops groeperen op de kaart
+
+Op de geladen Gentse kaart van `d4f16d5` bleef het druk rond het vertrek, met 27 ruwe punten. De verse De-slop-poging vroeg mensverificatie en gaf geen score; de vorige C-audit signaleerde dezelfde drukte. Groepeer nabije ongekozen stops met hetzelfde icoon op overzichtszoom. Tik op de groep voor de namen en open van daaruit het gewone stopkaartje. Vanaf zoomniveau 15 staan de stops weer afzonderlijk. Vertrek, aankomst, bezienswaardigheden waar je langs rijdt en geplande stops blijven altijd afzonderlijk; route en GPX wijzigen niet door groeperen.

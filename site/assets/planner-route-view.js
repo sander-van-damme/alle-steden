@@ -439,6 +439,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     selectMarker(null);
     facilityTrigger=entry;
     facilityTitle.textContent=entry.groupLabel;
+    facilityClose.setAttribute('aria-label',entry.marker.key?'Sluit mogelijke stops':'Sluit voorzieningen');
     facilityList.replaceChildren(...entry.group.map(({entry:member})=>{
       const item=node(doc,'li');
       item.append(button(doc,member.marker.name,()=>{
@@ -447,6 +448,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
         if(!current){closeFacilities(true);return;}
         closeFacilities();
         activateMarker(current.marker);
+        if(current.marker.key){schedule();return;}
         zoom=Math.max(zoom,15);
         restoreMarkerFocus=key;
         viewport.focus({preventScroll:true});
@@ -477,18 +479,18 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     if(previous){center=project(marker.point); fitted=false; zoom=Math.max(zoom,13); schedule();}
   }
   function pointerStop(event, fallback) {
-    if (!fallback.key || !event.detail) return fallback;
+    if (!fallback.marker.key || !event.detail) return fallback;
     // The 44 px touch targets can overlap. For pointer input, prefer the
     // visible center nearest the tap, not the last-painted transparent halo.
     const distance = (node) => {
       const m=node?.hasAttribute('transform') && node.getScreenCTM();
       return m ? (m.e-event.clientX)**2+(m.f-event.clientY)**2 : Infinity;
     };
-    let closest=fallback, best=distance(markerNodes.find(entry=>entry.marker===fallback)?.node);
+    let closest=fallback, best=distance(fallback.node);
     for (const entry of markerNodes) {
-      if (!entry.visible || !entry.marker.key || entry.marker===fallback) continue;
+      if (!entry.visible || !entry.marker.key || entry===fallback) continue;
       const next=distance(entry.node);
-      if (next<best) { best=next; closest=entry.marker; }
+      if (next<best) { best=next; closest=entry; }
     }
     return closest;
   }
@@ -504,9 +506,9 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     if(marker.key)mark.append(svg(doc,'circle',{r:22,class:'route-pin-target','aria-hidden':'true'}));
     const count=svg(doc,'text',{x:10,y:-8,'text-anchor':'middle','aria-hidden':'true',class:'route-facility-count',display:'none'});
     mark.append(style,iconPaths[marker.icon]?svg(doc,'path',{d:iconPaths[marker.icon],fill:'none',stroke:'white','stroke-width':1.6}):svg(doc,'text',{'text-anchor':'middle',y:4,'aria-hidden':'true'},marker.icon));
-    if(marker.type.startsWith('service-'))mark.append(count);
+    if(marker.type.startsWith('service-')||marker.type==='poi'&&marker.key)mark.append(count);
     const entry={node:mark,marker,leader,label,count,group:null,visible:false,projected:project(marker.point)};
-    const activate=(event)=>entry.group?openFacilities(entry):activateMarker(pointerStop(event,marker));
+    const activate=(event)=>{ const target=pointerStop(event,entry); if(target.group)openFacilities(target);else activateMarker(target.marker); };
     overlay.append(mark);
     mark.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){
@@ -637,15 +639,16 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       ['planned-stop','visit','pause'].includes(type)?1:type==='landmark'?2:type.startsWith('service-')?4:3;
     const reserved=[];
     const inside=(p,inset=0)=>p[0]>=inset&&p[0]<=width-inset&&p[1]>=inset&&p[1]<=height-inset;
-    // Group only like facilities whose real positions crowd each other.
-    // Picking one keeps it individual, even when two records share a location.
+    // Group like facilities, and optional stops of the same icon at overview scale.
+    // Never group endpoints, passing landmarks, planned stops or an open stop.
+    const groupKind=({type,key,icon})=>type.startsWith('service-')?type:type==='poi'&&key&&zoom<15?'poi:'+icon:null;
     const grouped=new Set(), assigned=new Set();
-    const nearby=positions.filter(({entry,anchor})=>entry.marker.type.startsWith('service-')&&entry.marker!==selected&&inside(anchor,14));
+    const nearby=positions.filter(({entry,anchor})=>groupKind(entry.marker)&&entry.marker!==selected&&inside(anchor,14));
     for(const {entry} of positions)entry.group=null;
     for(const seed of nearby){
       if(assigned.has(seed))continue;
-      const close=nearby.filter(other=>other!==seed&&!assigned.has(other)&&other.entry.marker.type===seed.entry.marker.type
-        &&Math.hypot(other.anchor[0]-seed.anchor[0],other.anchor[1]-seed.anchor[1])<40);
+      const close=nearby.filter(other=>other!==seed&&!assigned.has(other)&&groupKind(other.entry.marker)===groupKind(seed.entry.marker)
+        &&Math.hypot(other.anchor[0]-seed.anchor[0],other.anchor[1]-seed.anchor[1])<(seed.entry.marker.key?32:40));
       if(!close.length)continue;
       seed.entry.group=[seed,...close];
       assigned.add(seed);
@@ -675,10 +678,10 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       }
       // A point beyond the viewport must not receive keyboard or pointer input.
       const visible=!grouped.has(position)&&inside(at);
-      if(rank===4){
+      if(rank===4||entry.marker.type==='poi'&&entry.marker.key){
         entry.node.classList.toggle('route-pin-facility-group',!!entry.group);
         if(entry.group){
-          entry.groupLabel=entry.group.length+' '+facilityNames[entry.marker.type];
+          entry.groupLabel=entry.group.length+' '+(entry.marker.key?'mogelijke stops':facilityNames[entry.marker.type]);
           entry.count.textContent=String(entry.group.length);
           entry.count.removeAttribute('display');
           entry.node.setAttribute('aria-controls',facilityCard.id);
@@ -686,9 +689,14 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
           entry.node.removeAttribute('aria-pressed');
         }else{
           entry.count.setAttribute('display','none');
-          entry.node.removeAttribute('aria-controls');
-          entry.node.removeAttribute('aria-expanded');
-          entry.node.setAttribute('aria-pressed',String(selected===entry.marker));
+          if(entry.marker.key){
+            entry.node.setAttribute('aria-controls',popup.panel.id);
+            entry.node.setAttribute('aria-expanded',String(selected===entry.marker));
+          }else{
+            entry.node.removeAttribute('aria-controls');
+            entry.node.removeAttribute('aria-expanded');
+            entry.node.setAttribute('aria-pressed',String(selected===entry.marker));
+          }
         }
         entry.node.setAttribute('aria-label',entry.group?entry.groupLabel:entry.label);
       }
