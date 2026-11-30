@@ -39,8 +39,8 @@ export function parseMadaniFeed(doc,{from,through}) {
   return [...shows.values()].sort((a,b)=>a.start.localeCompare(b.start));
 }
 
-export async function fetchMadaniEvents({fetcher=fetch,from,through}){
-  const response=await fetcher(madaniFeed,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(7500)});
+export async function fetchPublicAgendaJson(url,fetcher=fetch){
+  const response=await fetcher(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(7500)});
   if(!response.ok||!response.body||!response.headers.get('content-type')?.startsWith('application/json')) {
     throw new Error('Theateragenda niet beschikbaar');
   }
@@ -55,5 +55,9 @@ export async function fetchMadaniEvents({fetcher=fetch,from,through}){
     }
     raw+=decoder.decode();
   }finally{await reader.cancel().catch(()=>{});}
-  return {items:parseMadaniFeed(JSON.parse(raw),{from,through})};
+  return JSON.parse(raw);
+}
+
+export async function fetchMadaniEvents({fetcher,from,through}){
+  return {items:parseMadaniFeed(await fetchPublicAgendaJson(madaniFeed,fetcher),{from,through})};
 }
