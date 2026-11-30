@@ -416,3 +416,7 @@ Eén vaste buitenstop voor de gevel en de Jubelklok, met [Inventaris Onroerend E
 
 - De [organisatorfiche](https://www.peer.be/activiteiten/detail/2534/kerstlichtjeswandeling-i-s-m-de-landelijke-gilde-peer) en [winterkalender](https://www.peer.be/winterinpeer) bevestigen de gratis wandeling in Molhem vanuit de Kwikstraat. De fiche geeft vertrek tussen 17.30 en 20.30 uur; de twee pagina’s tonen verschillende algemene einduren. Alleen het gecontroleerde begin en het vertrekvenster zijn opgenomen. Geen terreinroute of aanspraak op vrije plaatsen.
 - De [Activiteiten-RSS](https://www.peer.be/rss/activiteiten.rss) bevatte 100 items, waaronder stabiele GUID 2534, zonder browser-CORS of vastgestelde open licentie. De begindatum staat in de beschrijving; pubDate is een publicatiedatum, geen evenementdatum. Daarom één eigen feitenfiche met bronlinks, geen automatische overname van tekst, afbeeldingen of de overige agenda.
+
+## Gedateerde organisatorvermelding · Logos Kerstkoncert in Gent
+
+[Stichting Logos](https://www.logosfoundation.org/concerts/concerts.html) bevestigt woensdag 23 december 2026 om 20.00 uur, standaardtoegang €15 en de publieksingang Bomastraat 26. De kassa opent een halfuur voor aanvang. De geladen Gentse livekalender had vóór toevoeging geen overeenkomstige vermelding. Eén feitelijk concert, zonder aangenomen einduur, ticketbeschikbaarheid, foto of terugkeerpatroon. Bij de broncontrole was geen RSS-, iCal- of gestructureerde evenementfeed aangegeven: geen automatische import.
