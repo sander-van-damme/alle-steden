@@ -63,3 +63,7 @@ In een verse De-slop-opname van dezelfde Gentse rit waren alle 12 kaarttegels en
 ### Planner: samenvatting is geen invoerveld
 
 Verse De-slop-audit van Gent, 29,1 km op `d4aafd0` (30 november, 12 geladen kaarttegels, 27 ruwe punten en vier voorzieningsgroepen, score C). Bij het resultaat kwam de omrande samenvatting nog altijd over als een veld zonder duidelijke actie. Toon vertrek, vervoerswijze en richtafstand als gewone tekst; maak alleen ‘Wijzigen’ met een potloodicoon bedienbaar. Houd een tikvlak van minstens 44 px en zet bij openen de focus terug op het vertrekpunt. De route, de GPX en de bijsturing van stops blijven ongewijzigd. Kaartdrukte en het contrast met rode basiskaartwegen zijn afzonderlijke observaties, geen kleurwijzigingen in deze ronde.
+
+### Planner: de route ligt voor de wegenkaart
+
+De verse De-slop-audit van de Gentse 29,1 km-rit op `d4aafd0` wees erop dat de rode wegen op de achtergrond met de baksteenrode route concurreren. Temper alleen de kleurverzadiging van de kaarttegels. Laat labels en contrast op de kaart zichtbaar, met dezelfde felle routelijn, witte rand, gestippelde terugweg, haltes, GPX en bronvermelding. Pas dit niet toe op andere kaarten.

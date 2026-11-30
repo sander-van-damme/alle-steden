@@ -432,6 +432,8 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
       };
     });
     assert.deepEqual(styles,{edge:'10px',dash:'8px, 11px',edgeBelowBoth:true,returnClear:true});
+    const layers=await map.evaluate(el=>[...el.querySelectorAll('.route-map-tiles, .route-map-overlay')].map(layer=>getComputedStyle(layer).filter));
+    assert.deepEqual(layers,['saturate(0.55)','none']);
     if (!live) {
       const reversePath = await map.locator('path.route-map-line-1').getAttribute('d');
       const outwardPath = await map.locator('path.route-map-line-0').getAttribute('d');

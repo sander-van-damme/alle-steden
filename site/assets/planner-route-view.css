@@ -19,6 +19,8 @@
 .route-map-viewport:focus-visible { outline: 3px solid var(--route-brick); outline-offset: 2px; }
 .route-map-dragging { cursor: grabbing; }
 .route-map-overlay, .route-map-tiles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Keep roads and place labels legible without competing with the itinerary. */
+.route-map-tiles { filter: saturate(.55); }
 .route-map-tile { position: absolute; max-width: none; border: 0; user-select: none; }
 .route-map-line { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .route-map-halo { stroke: #fff; stroke-width: 10; }
