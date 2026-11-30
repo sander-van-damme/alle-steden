@@ -91,3 +91,7 @@ Verse gast-audit van alleen ‘Je traject’ (Gent 29,1 km, `06f9b377`, 30 novem
 ### Planner: na berekenen meteen naar de route
 
 Na een geslaagde berekening gaat de focus naar ‘Je route’, niet naar ‘Wijzigen’. Op een klein scherm komt de samenvatting met de wijzigknop zo nodig bovenaan in beeld, direct gevolgd door de routevarianten en de gekozen rit. De eerste Tab gaat naar een bediening in het resultaat; Shift+Tab gaat naar ‘Wijzigen’. Het formulier blijft op dezelfde pagina en bij terugkeren gaat de focus naar het vertrekveld. Geen extra tekst, animatie of herberekening nodig.
+
+### Planner: kaartbeeld behouden tijdens scrollen
+
+Bij het bekijken van de Gentse voorbeeldrit op `5a4a7d02` waren eerst twaalf tegels beschikbaar; na een wijziging van het zichtvenster stonden tijdelijk alleen route en punten op de kaart. Bewaar de tegels van het laatst getoonde kaartvenster zolang de kaart buiten beeld is. Vraag daar geen nieuwe tegels op. Bij het terugkeren, zoomen of schuiven blijven de gewone laadregels gelden. Geen kaart, route, bronvermelding of bediening vervangen. Geen audit ingestuurd met ontbrekende kaartachtergrond.

@@ -496,6 +496,28 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
       if (label==='desktop') {
         await page.locator('.route-map-tile-ready').first().waitFor();
         assert.equal(await status.textContent(), '', 'Loading hint disappears once the map is visible');
+        await page.waitForFunction(()=>[...document.querySelectorAll('.route-map-tile')].every(tile=>tile.complete));
+        const requestsBeforeScroll=tileCount;
+        const kept=await map.evaluate(async el=>{
+          const before=[...el.querySelectorAll('.route-map-tile')];
+          const spacer=document.createElement('div');
+          spacer.style.height='260vh';
+          document.body.append(spacer);
+          try {
+            await new Promise(resolve=>{
+              const ob=new IntersectionObserver(([entry])=>{
+                if(!entry.isIntersecting){ob.disconnect();resolve();}
+              });
+              ob.observe(el);
+              spacer.scrollIntoView({block:'end'});
+            });
+            window.refreshMarkers();
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            return before.length>0&&before.every(tile=>el.contains(tile));
+          }finally{spacer.remove();el.scrollIntoView({block:'center'});}
+        });
+        assert.ok(kept,'Moving past a loaded map preserves its existing tile elements');
+        assert.equal(tileCount,requestsBeforeScroll,'Returning to the same view performs no new tile requests');
       }
     }
     const gpxLink = page.getByRole('link',{name:'Download GPX'});

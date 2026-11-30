@@ -588,29 +588,30 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     fitted = false; schedule();
   }
   function updateTiles(scale, left, top) {
+    // Lazy-load only visible views. Keep the last viewport’s bounded tile set
+    // during brief scroll/layout changes; evict it normally on the next visible render.
+    if (!enabled) return;
     const positions = new Set();
-    if (enabled) {
-      const z = Math.floor(zoom), world = 2 ** z, piece = scale / world;
-      const fromX = Math.max(0, Math.floor(left / piece)), toX = Math.min(world - 1, Math.floor((left + width - 1) / piece));
-      const fromY = Math.max(0, Math.floor(top / piece)), toY = Math.min(world - 1, Math.floor((top + height - 1) / piece));
-      for (let x = fromX; x <= toX; x++) for (let y = fromY; y <= toY; y++) {
-        const key = `${z}/${x}/${y}`;
-        positions.add(key);
-        if (!entries.has(key)) {
-          const image = node(doc, 'img', 'route-map-tile');
-          image.alt = '';
-          image.draggable = false;
-          image.referrerPolicy = 'strict-origin-when-cross-origin';
-          const tile = { image, state: 'pending' };
-          image.addEventListener('load', () => { tile.state = 'ok'; image.classList.add('route-map-tile-ready'); updateStatus(); });
-          image.addEventListener('error', () => { tile.state = 'error'; updateStatus(); });
-          entries.set(key, tile);
-          image.src = `${tileUrl}/${key}.png`;
-          tiles.append(image);
-        }
-        const { image } = entries.get(key);
-        image.style.cssText = `left:${x * piece - left}px;top:${y * piece - top}px;width:${piece + .4}px;height:${piece + .4}px`;
+    const z = Math.floor(zoom), world = 2 ** z, piece = scale / world;
+    const fromX = Math.max(0, Math.floor(left / piece)), toX = Math.min(world - 1, Math.floor((left + width - 1) / piece));
+    const fromY = Math.max(0, Math.floor(top / piece)), toY = Math.min(world - 1, Math.floor((top + height - 1) / piece));
+    for (let x = fromX; x <= toX; x++) for (let y = fromY; y <= toY; y++) {
+      const key = `${z}/${x}/${y}`;
+      positions.add(key);
+      if (!entries.has(key)) {
+        const image = node(doc, 'img', 'route-map-tile');
+        image.alt = '';
+        image.draggable = false;
+        image.referrerPolicy = 'strict-origin-when-cross-origin';
+        const tile = { image, state: 'pending' };
+        image.addEventListener('load', () => { tile.state = 'ok'; image.classList.add('route-map-tile-ready'); updateStatus(); });
+        image.addEventListener('error', () => { tile.state = 'error'; updateStatus(); });
+        entries.set(key, tile);
+        image.src = `${tileUrl}/${key}.png`;
+        tiles.append(image);
       }
+      const { image } = entries.get(key);
+      image.style.cssText = `left:${x * piece - left}px;top:${y * piece - top}px;width:${piece + .4}px;height:${piece + .4}px`;
     }
     for (const [key, {image}] of entries) if (!positions.has(key)) { image.remove(); entries.delete(key); }
     updateStatus();
