@@ -410,14 +410,14 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
   let width = 0, height = 0, center = [...origin];
   let zoom = 10, fitted = true, enabled = false, renderId = 0, selected = null;
   const drag = new Map();
-  let markerNodes=[];
+  let markerNodes=[], restoreMarkerFocus=null;
   const markerKey=({key,type,point,name})=>key?'stop:'+key:[type,...point,name].join('');
   const popup=onStopToggle?makeRouteStopPopover(doc,{id:'route-stop-popup-'+(++stopPopoverSequence),onToggle:onStopToggle,onClose:closePopup}):null;
   function closePopup() {
     const previous=selected;
     selectMarker(null);
     const entry=previous&&markerNodes.find(value=>markerKey(value.marker)===markerKey(previous));
-    if(entry)entry.node.focus({preventScroll:true});
+    if(entry?.visible)entry.node.focus({preventScroll:true});
     else viewport.focus({preventScroll:true});
   }
   function activateMarker(marker) {
@@ -440,7 +440,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     };
     let closest=fallback, best=distance(markerNodes.find(entry=>entry.marker===fallback)?.node);
     for (const entry of markerNodes) {
-      if (!entry.marker.key || entry.marker===fallback) continue;
+      if (!entry.visible || !entry.marker.key || entry.marker===fallback) continue;
       const next=distance(entry.node);
       if (next<best) { best=next; closest=entry.marker; }
     }
@@ -448,9 +448,9 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
   }
   function makeMarker(marker) {
     const label=marker.key?(marker.planned?'Geplande stop · ':'Mogelijke stop · ')+marker.name:marker.icon+' '+marker.name;
-    const mark=svg(doc,'g',{class:`route-pin route-pin-${marker.type}`,'data-route-marker':marker.icon,
-      ...(marker.key?{role:'button',tabindex:'0','aria-label':label,'aria-expanded':'false','aria-controls':popup.panel.id,
-        'data-route-stop-key':marker.key,'data-route-stop-state':marker.planned?'planned':'suggested'}:{role:'button',tabindex:'0','aria-label':label})});
+    const mark=svg(doc,'g',{class:`route-pin route-pin-${marker.type}`,'data-route-marker':marker.icon,display:'none',
+      ...(marker.key?{role:'button',tabindex:'-1','aria-label':label,'aria-expanded':'false','aria-controls':popup.panel.id,
+        'data-route-stop-key':marker.key,'data-route-stop-state':marker.planned?'planned':'suggested'}:{role:'button',tabindex:'-1','aria-label':label})});
     const style=marker.planned?svg(doc,'rect',{x:-10,y:-10,width:20,height:20,rx:3,class:'route-pin-stop-body'}):
       svg(doc,'circle',{r:marker.type==='city'?12:10,...(marker.key?{class:'route-pin-stop-body'}:{})});
     const leader=svg(doc,'line',{class:'route-pin-leader',x1:0,y1:0,x2:0,y2:0,hidden:'','aria-hidden':'true'});
@@ -464,7 +464,7 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
       }
     });
     mark.addEventListener('click',event=>activateMarker(pointerStop(event,marker)));
-    return {node:mark,marker,leader,projected:project(marker.point)};
+    return {node:mark,marker,leader,visible:false,projected:project(marker.point)};
   }
 
   const zoomIn = button(doc, '+', () => adjustZoom(1), 'Inzoomen');
@@ -486,8 +486,8 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
     markerNodes=next.map(makeMarker);
     selectMarker(previous?next.find(marker=>markerKey(marker)===previous)??null:null);
     if (focused) {
-      const entry=markerNodes.find(({marker})=>markerKey(marker)===markerKey(focused.marker));
-      (entry?.node??viewport).focus({preventScroll:true});
+      restoreMarkerFocus=markerKey(focused.marker);
+      viewport.focus({preventScroll:true});
     } else if(hadPopupFocus && popup.panel.hidden)viewport.focus({preventScroll:true});
     schedule();
   }
@@ -600,7 +600,20 @@ function createMap(doc, outbound, inbound, markers, label, edited, compact = fal
         entry.leader.setAttribute('x2',(anchor[0]-at[0]).toFixed(1));
         entry.leader.setAttribute('y2',(anchor[1]-at[1]).toFixed(1));
       }
+      // A point beyond the viewport must not receive keyboard or pointer input.
+      const visible=inside(at);
+      if(!visible && doc.activeElement===entry.node)viewport.focus({preventScroll:true});
+      entry.visible=visible;
+      if(visible)entry.node.removeAttribute('display');
+      else entry.node.setAttribute('display','none');
+      entry.node.setAttribute('tabindex',visible?'0':'-1');
       entry.node.setAttribute('transform',`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)})`);
+    }
+    if(restoreMarkerFocus!==null){
+      if(doc.activeElement===viewport){
+        markerNodes.find(entry=>entry.visible&&markerKey(entry.marker)===restoreMarkerFocus)?.node.focus({preventScroll:true});
+      }
+      restoreMarkerFocus=null;
     }
     zoomIn.disabled = zoom >= 18; zoomOut.disabled = zoom <= 5;
     updateTiles(scale, left, top);

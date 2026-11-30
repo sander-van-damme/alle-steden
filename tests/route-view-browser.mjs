@@ -239,6 +239,39 @@ async function verifyDistanceMarkers(context,label) {
   } finally { await page.close(); }
 }
 
+async function verifyClippedMarkerKeyboard(context) {
+  const page=await context.newPage();
+  const fixture=html.replace('let map = renderRouteView(trip);','trip.distanceDriven=true; let map = renderRouteView(trip);');
+  try {
+    await serveRouteFixture(page,fixture);
+    await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await page.goto(origin);
+    await openDetails(page,'desktop');
+    const view=page.locator('.route-map-viewport');
+    const start=view.locator('[data-route-marker="A"]');
+    await start.waitFor();
+    assert.equal(await start.getAttribute('tabindex'),'0');
+    await page.getByRole('button',{name:'Inzoomen'}).click();
+    for(let i=0;i<12;i++)await view.press('ArrowRight');
+    await page.waitForFunction(()=>{
+      const el=document.querySelector('[data-route-marker="A"]');
+      return el?.getAttribute('display')==='none';
+    });
+    assert.equal(await start.getAttribute('tabindex'),'-1');
+    assert.equal(await page.getByRole('button',{name:/A Vertrek/}).count(),0);
+    await view.press('Tab');
+    assert.equal(await page.evaluate(()=>{
+      const pin=document.activeElement?.closest('.route-pin'), map=pin?.closest('.route-map-viewport');
+      if(!pin)return true;
+      const box=map.getBoundingClientRect(), point=pin.getScreenCTM();
+      return point.e>=box.left&&point.e<=box.right&&point.f>=box.top&&point.f<=box.bottom;
+    }),true,'Tab must not land on a clipped marker after panning');
+    await page.getByRole('button',{name:'Toon de hele route'}).click();
+    await start.waitFor();
+    assert.equal(await start.getAttribute('tabindex'),'0');
+  } finally { await page.close(); }
+}
+
 async function verifyCrowdedStopHit(context) {
   const page=await context.newPage();
   const fixture=html.replace("let map = renderRouteView(trip);", `
@@ -435,7 +468,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     await page.evaluate(() => window.updateRoute());
     assert.equal(await page.locator('.route-map-line-1').count(),0);
     assert.deepEqual(await page.locator('.route-map-key > span').allTextContents(), []);
-    assert.equal(await page.getByRole('button',{name:'Stop Nieuwe stop'}).count(),1);
+    await page.getByRole('button',{name:'Stop Nieuwe stop'}).waitFor();
     assert.equal(await page.getByText('Stop Eventuele stop').count(),0);
     assert.deepEqual(errors, []);
     if (live) {
@@ -445,6 +478,7 @@ for (const [label, viewport] of [['desktop',{width:1180,height:900}],['mobile',{
     if (!live) {
       await verifyAutomaticNotices(context,label);
       await verifyDistanceMarkers(context,label);
+      await verifyClippedMarkerKeyboard(context);
       if (label==='mobile') await verifyCrowdedStopHit(context);
     }
     console.log(label, {tileCount,loadedTiles, real:live, replayedRouterResponse: !!replay, points:counts[0], altitudePoints:counts[1]});
