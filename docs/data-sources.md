@@ -411,3 +411,8 @@ De browser leest de publieke JSON via CORS, met vaste bron en beperkt antwoord. 
 ## Lier · Zimmertoren als buitenstop
 
 Eén vaste buitenstop voor de gevel en de Jubelklok, met [Inventaris Onroerend Erfgoed 10703](https://id.erfgoed.net/erfgoedobjecten/10703) als identiteit en [Wikidata Q203864](https://www.wikidata.org/wiki/Q203864) als koppeling. Het Wikidata-punt (CC0) ligt op het Zimmerplein, ten westen van de eigenlijke toren; het werd gecontroleerd tegen het gebouw en de router. Het [Zimmermuseum](https://zimmertoren.be/) is de bezoekerslink. Museum en plein blijven aparte entiteiten. Geen overgenomen tekst of afbeeldingen, geen museumuren, geen tijdslot voor de klok en geen toegangsgarantie tijdens werken. Beschrijving, id, coördinaten en buitenstatus staan in de Lierse Turtle.
+
+## Peer · Kerstlichtjeswandeling op 20 december 2026
+
+- De [organisatorfiche](https://www.peer.be/activiteiten/detail/2534/kerstlichtjeswandeling-i-s-m-de-landelijke-gilde-peer) en [winterkalender](https://www.peer.be/winterinpeer) bevestigen de gratis wandeling in Molhem vanuit de Kwikstraat. De fiche geeft vertrek tussen 17.30 en 20.30 uur; de twee pagina’s tonen verschillende algemene einduren. Alleen het gecontroleerde begin en het vertrekvenster zijn opgenomen. Geen terreinroute of aanspraak op vrije plaatsen.
+- De [Activiteiten-RSS](https://www.peer.be/rss/activiteiten.rss) bevatte 100 items, waaronder stabiele GUID 2534, zonder browser-CORS of vastgestelde open licentie. De begindatum staat in de beschrijving; pubDate is een publicatiedatum, geen evenementdatum. Daarom één eigen feitenfiche met bronlinks, geen automatische overname van tekst, afbeeldingen of de overige agenda.

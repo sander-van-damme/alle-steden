@@ -1,6 +1,7 @@
 @prefix schema: <https://schema.org/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix wd: <http://www.wikidata.org/entity/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix wdt: <http://www.wikidata.org/prop/direct/> .
 
 <> a schema:Dataset ;
@@ -27,3 +28,14 @@ wd:Q4353457 a schema:LandmarksOrHistoricalBuildings ;
     schema:geo [ a schema:GeoCoordinates ; schema:latitude 51.13304 ; schema:longitude 5.45337 ] ;
     schema:url <https://id.erfgoed.net/erfgoedobjecten/80680> ;
     dcterms:source <https://id.erfgoed.net/erfgoedobjecten/80680> .
+
+# Afzonderlijk agenda-item: geen vrij herbruikbare bron voor automatische inlezing vastgesteld.
+<https://www.peer.be/activiteiten/detail/2534> a schema:Event ;
+    schema:name "Kerstlichtjeswandeling"@nl ;
+    schema:genre "Wandelen"@nl ;
+    schema:description "Gratis avondwandeling door Molhem, met een korte en een lange lus. Vertrek tussen 17.30 en 20.30 uur aan Kwikstraat 5."@nl ;
+    schema:location wd:Q736085 ;
+    schema:startDate "2026-12-20T17:30:00+01:00"^^xsd:dateTime ;
+    schema:url <https://www.peer.be/activiteiten/detail/2534/kerstlichtjeswandeling-i-s-m-de-landelijke-gilde-peer> ;
+    dcterms:source <https://www.peer.be/activiteiten/detail/2534/kerstlichtjeswandeling-i-s-m-de-landelijke-gilde-peer>,
+        <https://www.peer.be/winterinpeer> .
