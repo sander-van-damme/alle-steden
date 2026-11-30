@@ -27,3 +27,16 @@ wd:Q12460 a schema:City ;
     schema:geo [ a schema:GeoCoordinates ; schema:latitude 51.13099 ; schema:longitude 4.56992 ] ;
     schema:url <https://id.erfgoed.net/erfgoedobjecten/10361> ;
     dcterms:source <https://id.erfgoed.net/erfgoedobjecten/10361> .
+
+<https://id.erfgoed.net/erfgoedobjecten/10703> a schema:LandmarksOrHistoricalBuildings ;
+    schema:name "Zimmertoren"@nl ;
+    schema:alternateName "Corneliustoren"@nl ;
+    schema:description "Op het Zimmerplein zie je de Jubelklok van Louis Zimmer. Rond de hoofdklok tonen wijzerplaten onder meer de maanstand en de seizoenen."@nl ;
+    schema:containedInPlace wd:Q12460 ;
+    schema:address "Zimmerplein 19 (Lier)"@nl ;
+    schema:sameAs wd:Q203864 ;
+    wdt:P1764 "10703" ;
+    schema:amenityFeature [ a schema:LocationFeatureSpecification ; schema:name "Vanop de openbare weg te bekijken"@nl ; schema:value true ] ;
+    schema:geo [ a schema:GeoCoordinates ; schema:latitude 51.1291694 ; schema:longitude 4.5697194 ] ;
+    schema:url <https://zimmertoren.be/> ;
+    dcterms:source <https://id.erfgoed.net/erfgoedobjecten/10703>, <https://www.wikidata.org/wiki/Q203864>, <https://zimmertoren.be/> .
